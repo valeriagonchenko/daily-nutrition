@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f5f7">
+<title>Рацион — персональный калькулятор питания</title>
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#17191d;--muted:#858c96;--line:#e9ebee;
+  --green:#a9d96a;--green-dark:#527d31;--green-soft:#e8f5d5;--blue:#dcecff;
+  --orange:#f6e7d3;--shadow:0 8px 28px rgba(25,32,40,.045);--radius:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,Segoe UI,Roboto,Arial,sans-serif;font-size:15px;line-height:1.45}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1160px;margin:0 auto;padding:28px 28px 100px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:42px;height:42px;border-radius:14px;background:var(--green);display:grid;place-items:center;font-size:21px}
+.brand-name{font-weight:750;font-size:18px;letter-spacing:-.5px}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.icon-btn,.soft-btn,.primary-btn,.secondary-btn,.danger-btn{border:0;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s ease}
+.icon-btn{width:42px;height:42px;background:#fff;border:1px solid var(--line);font-size:17px}
+.icon-btn:hover,.soft-btn:hover,.secondary-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.soft-btn{background:#fff;border:1px solid var(--line);padding:10px 14px;color:#353a41;font-weight:600}
+.primary-btn{background:var(--green);color:#1e2a15;padding:12px 17px;font-weight:700}
+.primary-btn:hover{background:#b6e57a;transform:translateY(-1px)}
+.secondary-btn{background:#f3f5f6;color:#333b44;padding:10px 14px;font-weight:600}
+.danger-btn{background:#fff0ef;color:#b94c46;padding:9px 12px;font-size:13px;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+.nav{display:flex;gap:6px;padding:5px;background:#e9ebee;border-radius:16px;width:max-content;margin-bottom:28px}
+.nav button{border:0;background:transparent;color:#717984;padding:10px 16px;border-radius:12px;font-weight:650;font-size:13px}
+.nav button.active{background:#fff;color:#20242a;box-shadow:0 2px 8px rgba(0,0,0,.045)}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:22px}
+.eyebrow{font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);font-weight:750}
+h1{font-size:34px;line-height:1.12;letter-spacing:-1.2px;margin:5px 0 6px;font-weight:760}
+h2{font-size:18px;letter-spacing:-.35px;margin:0;font-weight:720}
+h3{font-size:15px;margin:0;font-weight:700}
+.subtext{color:var(--muted);font-size:13px}
+.date-control{display:flex;align-items:center;gap:7px}
+.date-control input{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:#343a40}
+.card{background:var(--card);border:1px solid rgba(226,229,233,.75);border-radius:var(--radius);padding:21px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px}
+.summary-grid{grid-template-columns:1.35fr 1fr 1fr}
+.protein-card{background:#e1f3bd;border:0;box-shadow:none}
+.protein-card .eyebrow,.protein-card .subtext{color:#58713d}
+.protein-number{font-size:43px;letter-spacing:-1.8px;font-weight:760;line-height:1.1;margin:13px 0 4px;color:#263b1b}
+.protein-number span{font-size:17px;letter-spacing:0;font-weight:600;color:#55713b}
+.progress{height:9px;background:rgba(73,112,41,.16);border-radius:99px;overflow:hidden;margin:15px 0 9px}
+.progress>span{display:block;height:100%;background:#638f3b;border-radius:99px;transition:width .25s ease}
+.metric-card{display:flex;flex-direction:column;justify-content:space-between;min-height:170px}
+.metric-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+.metric-icon{width:32px;height:32px;border-radius:11px;background:#f4f6f2;display:grid;place-items:center}
+.metric-value{font-size:27px;font-weight:740;letter-spacing:-.9px;margin-top:16px}
+.metric-value small{font-size:13px;color:var(--muted);font-weight:550;letter-spacing:0}
+.metric-card .progress{height:6px;background:#eff1ed;margin:12px 0 7px}
+.metric-card .progress span{background:#8fba69}
+.metric-card.calories .metric-icon{background:#fff2e2}
+.metric-card.calories .progress span{background:#e4aa5c}
+.metric-card.cost .metric-icon{background:#eaf2ff}
+.metric-card.cost .progress span{background:#80a9dc}
+.mode-switch{display:flex;gap:4px;background:#f0f2f4;padding:4px;border-radius:13px}
+.mode-switch button{border:0;background:transparent;border-radius:10px;padding:9px 15px;color:#7a828c;font-size:13px;font-weight:650}
+.mode-switch button.active{background:#fff;color:#222830;box-shadow:0 2px 7px rgba(0,0,0,.05)}
+.section-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.quick-actions{display:flex;gap:9px;flex-wrap:wrap}
+.meals{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.meal-card{padding:18px}
+.meal-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.meal-label{display:flex;align-items:center;gap:9px}
+.meal-emoji{width:34px;height:34px;border-radius:12px;background:#f5f6f7;display:grid;place-items:center}
+.meal-total{font-size:12px;color:var(--muted)}
+.entry{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #f0f1f2}
+.entry:first-of-type{border-top:0}
+.entry-icon{width:35px;height:35px;border-radius:11px;background:#f3f6ef;display:grid;place-items:center;flex:none}
+.entry-main{min-width:0;flex:1}
+.entry-name{font-size:13px;font-weight:670;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.entry-kcal{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+.entry-kcal small{display:block;color:var(--muted);font-size:10px;font-weight:500}
+.entry-actions{display:flex;gap:5px;margin-left:4px}
+.mini-btn{border:0;background:#f2f4f5;border-radius:9px;padding:6px 8px;color:#626b75;font-size:11px;font-weight:650}
+.mini-btn.green{background:#edf6e2;color:#547d35}
+.empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:13px}
+.day-total{display:flex;justify-content:space-between;align-items:center;padding-top:14px;margin-top:8px;border-top:1px solid var(--line)}
+.day-total strong{font-size:18px}
+.macro-strip{display:flex;gap:16px;flex-wrap:wrap;color:#6e7781;font-size:12px}
+.panel{margin-top:17px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.list{display:flex;flex-direction:column}
+.list-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #f0f1f2}
+.list-row:last-child{border-bottom:0}
+.list-row-main{flex:1;min-width:0}
+.list-row-title{font-weight:680;font-size:14px}
+.list-row-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.pill{font-size:11px;padding:5px 9px;border-radius:99px;background:#f1f3f5;color:#65707b;font-weight:650;white-space:nowrap}
+.pill.green{background:#edf6e2;color:#547d35}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:#6f7882;font-weight:650}
+.field input,.field select{width:100%;border:1px solid #e4e7ea;background:#fff;border-radius:12px;padding:11px 12px;outline:none;color:#252a30}
+.field input:focus,.field select:focus{border-color:#9fc66d;box-shadow:0 0 0 3px rgba(169,217,106,.18)}
+.form-note{font-size:11px;color:var(--muted)}
+.recipe-ingredient{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:end}
+.remove-row{height:40px;border:0;border-radius:10px;background:#f4f5f6;color:#8b929a;font-size:17px}
+.recipe-preview{background:#f3f7ee;border-radius:14px;padding:14px}
+.recipe-preview strong{font-size:20px;letter-spacing:-.5px}
+.recipe-preview .macro-strip{margin-top:8px}
+.week-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;align-items:end;height:170px;padding:16px 4px 0}
+.week-col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px}
+.week-bar{width:100%;max-width:42px;border-radius:9px 9px 4px 4px;background:#dceec5;min-height:3px;position:relative}
+.week-bar span{display:block;width:100%;height:100%;border-radius:inherit;background:#9fc96b}
+.week-day{font-size:11px;color:var(--muted)}
+.weight-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f0f1f2;font-size:13px}
+.shopping-item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0f1f2}
+.shopping-item input{accent-color:#81ad4e;width:17px;height:17px}
+.shopping-item label{flex:1}
+.shopping-item.checked label{text-decoration:line-through;color:#a0a6ad}
+.footer-note{text-align:center;color:#9aa1a9;font-size:11px;margin:24px 0 0}
+.modal-backdrop{position:fixed;inset:0;background:rgba(22,27,32,.36);backdrop-filter:blur(5px);display:grid;place-items:center;padding:18px;z-index:20}
+.modal{background:#fff;width:min(560px,100%);max-height:min(88vh,900px);overflow:auto;border-radius:24px;padding:23px;box-shadow:0 25px 80px rgba(0,0,0,.2)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:19px}
+.modal-head h2{font-size:21px}
+.modal-close{border:0;background:#f2f4f5;border-radius:11px;width:34px;height:34px;font-size:19px;color:#68717a}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.modal-stack{display:flex;flex-direction:column;gap:13px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#20252b;color:#fff;padding:11px 16px;border-radius:13px;font-size:13px;z-index:40;box-shadow:var(--shadow)}
+.mobile-nav{display:none}
+@media(max-width:850px){
+ .app{padding:20px 17px 100px}.summary-grid{grid-template-columns:1fr 1fr}.protein-card{grid-column:1/-1;min-height:190px}.meals{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ .app{padding:16px 13px 100px}.topbar{margin-bottom:18px}.brand-sub{display:none}.top-actions .soft-btn{display:none}
+ .nav{display:none}.page-head{align-items:flex-start;flex-direction:column}h1{font-size:29px}
+ .summary-grid{gap:9px}.card{padding:17px;border-radius:19px}.protein-card{min-height:180px}.metric-card{min-height:145px}
+ .metric-value{font-size:23px}.date-control{width:100%}.date-control input{flex:1}
+ .form-grid{grid-template-columns:1fr 1fr}.recipe-ingredient{grid-template-columns:minmax(0,1fr) 85px 32px}
+ .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));justify-content:space-around}
+ .mobile-nav button{border:0;background:transparent;color:#818993;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px}
+ .mobile-nav button.active{color:#4e7c2d;font-weight:750}.mobile-nav b{font-size:19px;font-weight:500}
+ .entry-actions{flex-direction:column}.page-head .quick-actions{width:100%}.page-head .quick-actions button{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">◒</div>
+      <div><div class="brand-name">Рацион</div><div class="brand-sub">Персональный калькулятор питания</div></div>
+    </div>
+    <div class="top-actions">
+      <button class="soft-btn" data-action="export">⇩ Экспорт данных</button>
+      <button class="icon-btn" title="Настройки" data-action="settings">⚙</button>
+    </div>
+  </header>
+  <nav class="nav" id="desktop-nav">
+    <button data-page="today" class="active">Сегодня</button>
+    <button data-page="products">Продукты</button>
+    <button data-page="recipes">Рецепты</button>
+    <button data-page="shopping">Покупки</button>
+    <button data-page="stats">Статистика</button>
+  </nav>
+  <main id="main"></main>
+  <div class="footer-note">Данные сохраняются в этом браузере · Google Sheets можно подключить следующим этапом</div>
+</div>
+<nav class="mobile-nav" id="mobile-nav">
+  <button data-page="today" class="active"><b>⌂</b>Сегодня</button>
+  <button data-page="products"><b>＋</b>Продукты</button>
+  <button data-page="recipes"><b>▤</b>Рецепты</button>
+  <button data-page="shopping"><b>✓</b>Покупки</button>
+  <button data-page="stats"><b>▥</b>Статистика</button>
+</nav>
+<div id="modal-root"></div>
+<div id="toast" class="toast hidden"></div>
+<script>
+const KEY = "ration-app-v1";
+const seedProducts = [
+ {id:"p_cottage",name:"Творог 5%",category:"Молочные продукты",kcal:121,protein:17,fat:5,carbs:1.8,fiber:0,price:null},
+ {id:"p_yogurt",name:"Греческий йогурт",category:"Молочные продукты",kcal:73,protein:10,fat:2,carbs:3.6,fiber:0,price:null},
+ {id:"p_banana",name:"Банан",category:"Фрукты",kcal:89,protein:1.1,fat:.3,carbs:23,fiber:2.6,price:null},
+ {id:"p_chicken",name:"Куриное филе",category:"Мясо и птица",kcal:120,protein:23,fat:2.6,carbs:0,fiber:0,price:null},
+ {id:"p_egg",name:"Яйцо",category:"Яйца",kcal:143,protein:12.6,fat:9.5,carbs:.7,fiber:0,price:null},
+ {id:"p_tomato",name:"Помидор",category:"Овощи",kcal:18,protein:.9,fat:.2,carbs:3.9,fiber:1.2,price:null},
+ {id:"p_cucumber",name:"Огурец",category:"Овощи",kcal:15,protein:.7,fat:.1,carbs:3.6,fiber:.5,price:null},
+ {id:"p_oats",name:"Овсяные хлопья",category:"Крупы",kcal:366,protein:12.3,fat:6.2,carbs:61.8,fiber:10.6,price:null},
+ {id:"p_lavash",name:"Лаваш",category:"Хлеб",kcal:275,protein:9,fat:1.2,carbs:55,fiber:2.5,price:null},
+ {id:"p_suluguni",name:"Сулугуни",category:"Молочные продукты",kcal:286,protein:20,fat:23,carbs:.5,fiber:0,price:null}
+];
+const defaultState = {
+ products:seedProducts, recipes:[], days:{}, weights:[],
+ goals:{protein:120,fiber:25,calories:null}, shoppingChecked:{}
+};
+let state = loadState();
+let page = "today";
+let mode = "plan";
+let selectedDate = localDate();
+let modalDraft = null;
+function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function loadState(){
+ try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved)return {...structuredClone(defaultState),...saved,goals:{...defaultState.goals,...saved.goals}}}catch(e){}
+ return structuredClone(defaultState);
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
+function fmt(v,d=1){return num(v).toLocaleString("ru-RU",{maximumFractionDigits:d})}
+function id(prefix="id"){return prefix+"_"+Math.random().toString(36).slice(2,10)}
+function day(date=selectedDate){if(!state.days[date])state.days[date]={plan:[],fact:[]};return state.days[date]}
+function calcProduct(p,grams){const m=num(grams)/100;return {kcal:p.kcal*m,protein:p.protein*m,fat:p.fat*m,carbs:p.carbs*m,fiber:p.fiber*m,cost:p.price==null?null:num(p.price)*m}}
+function calcRecipe(r){const total={kcal:0,protein:0,fat:0,carbs:0,fiber:0,cost:0,costKnown:true};for(const ing of r.ingredients){const p=state.products.find(x=>x.id===ing.productId);if(!p)continue;const n=calcProduct(p,ing.grams);["kcal","protein","fat","carbs","fiber"].forEach(k=>total[k]+=n[k]);if(n.cost==null)total.costKnown=false;else total.cost+=n.cost}const servings=Math.max(1,num(r.servings)||1);return {...total,perServing:{kcal:total.kcal/servings,protein:total.protein/servings,fat:total.fat/servings,carbs:total.carbs/servings,fiber:total.fiber/servings,cost:total.costKnown?total.cost/servings:null},totalGrams:r.ingredients.reduce((a,x)=>a+num(x.grams),0)}}
+function sumEntries(entries){return entries.reduce((a,e)=>{["kcal","protein","fat","carbs","fiber"].forEach(k=>a[k]+=num(e[k]));if(e.cost==null)a.costKnown=false;else a.cost+=num(e.cost);return a},{kcal:0,protein:0,fat:0,carbs:0,fiber:0,cost:0,costKnown:true})}
+function weekDates(date){const d=new Date(date+"T12:00:00");const dayN=(d.getDay()+6)%7;d.setDate(d.getDate()-dayN);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`})}
+function niceDate(date){return new Date(date+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})}
+function shortDay(date){return new Date(date+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"short"})}
+function setPage(p){page=p;document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render()}
+function showToast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.remove("hidden");clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.classList.add("hidden"),2300)}
+function progress(value,goal){return goal>0?Math.min(100,Math.max(0,value/goal*100)):0}
+function render(){
+ document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ const root=document.getElementById("main");
+ if(page==="today")root.innerHTML=renderToday();
+ if(page==="products")root.innerHTML=renderProducts();
+ if(page==="recipes")root.innerHTML=renderRecipes();
+ if(page==="shopping")root.innerHTML=renderShopping();
+ if(page==="stats")root.innerHTML=renderStats();
+}
+function renderToday(){
+ const entries=day()[mode],tot=sumEntries(entries),g=state.goals;
+ const proteinPct=progress(tot.protein,g.protein),fiberPct=progress(tot.fiber,g.fiber),calPct=progress(tot.kcal,g.calories);
+ const meals=["Завтрак","Обед","Ужин","Перекус"],icons={"Завтрак":"☀","Обед":"◉","Ужин":"☾","Перекус":"✳"};
+ return `
+ <div class="page-head">
+  <div><div class="eyebrow">ТВОЙ ДЕНЬ</div><h1>Мой рацион</h1><div class="subtext">${niceDate(selectedDate)}</div></div>
+  <div class="date-control"><button class="icon-btn" data-action="date-prev" aria-label="Предыдущий день">‹</button><input type="date" id="selected-date" value="${selectedDate}"><button class="icon-btn" data-action="date-next" aria-label="Следующий день">›</button></div>
+ </div>
+ <section class="grid summary-grid">
+  <div class="card protein-card">
+   <div class="section-row" style="margin-bottom:0"><div class="eyebrow">БЕЛОК · ПРИОРИТЕТ №1</div><span class="pill green">${Math.round(proteinPct)}% цели</span></div>
+   <div class="protein-number">${fmt(tot.protein)} <span>/ ${fmt(g.protein,0)} г</span></div>
+   <div class="progress"><span style="width:${proteinPct}%"></span></div>
+   <div class="subtext">Осталось ${fmt(Math.max(0,g.protein-tot.protein))} г до дневной цели</div>
+  </div>
+  <div class="card metric-card">
+   <div class="metric-top"><span>Клетчатка</span><span class="metric-icon">♧</span></div>
+   <div><div class="metric-value">${fmt(tot.fiber)} <small>/ ${fmt(g.fiber,0)} г</small></div><div class="progress"><span style="width:${fiberPct}%"></span></div><div class="subtext">Осталось ${fmt(Math.max(0,g.fiber-tot.fiber))} г</div></div>
+  </div>
+  <div class="card metric-card calories">
+   <div class="metric-top"><span>Калории</span><span class="metric-icon">♨</span></div>
+   <div><div class="metric-value">${fmt(tot.kcal,0)} <small>${g.calories?"/ "+fmt(g.calories,0)+" ккал":"ккал"}</small></div><div class="progress"><span style="width:${g.calories?calPct:0}%"></span></div><div class="subtext">${g.calories?`Осталось ${fmt(Math.max(0,g.calories-tot.kcal),0)} ккал`:"Цель можно задать в настройках"}</div></div>
+  </div>
+ </section>
+ <section class="panel">
+  <div class="section-row">
+   <div><h2>Питание</h2><div class="subtext" style="margin-top:3px">${mode==="plan"?"Что планируешь съесть":"Что фактически съела"}</div></div>
+   <div class="mode-switch"><button data-action="mode" data-mode="plan" class="${mode==="plan"?"active":""}">План</button><button data-action="mode" data-mode="fact" class="${mode==="fact"?"active":""}">Факт</button></div>
+  </div>
+  <div class="quick-actions" style="margin-bottom:14px">
+   <button class="primary-btn" data-action="add-entry" data-type="product">＋ Добавить продукт</button>
+   <button class="soft-btn" data-action="add-entry" data-type="recipe">＋ Добавить рецепт</button>
+   <button class="soft-btn" data-action="create-recipe">Создать рецепт</button>
+  </div>
+  <div class="meals">${meals.map(mealName=>{
+   const list=entries.filter(e=>e.meal===mealName),total=sumEntries(list);
+   return `<div class="card meal-card"><div class="meal-title"><div class="meal-label"><span class="meal-emoji">${icons[mealName]}</span><div><h3>${mealName}</h3><div class="subtext">${list.length} поз.</div></div></div><div class="meal-total">${fmt(total.kcal,0)} ккал</div></div>
+    ${list.length?list.map(e=>`<div class="entry"><div class="entry-icon">${e.type==="recipe"?"▤":"◌"}</div><div class="entry-main"><div class="entry-name">${esc(e.name)}</div><div class="entry-meta">${esc(e.amount)} · Б ${fmt(e.protein)} г</div></div><div class="entry-kcal">${fmt(e.kcal,0)}<small>ккал</small></div><div class="entry-actions">${mode==="plan"?`<button class="mini-btn green" data-action="to-fact" data-id="${e.id}" title="Отметить съеденным">✓</button>`:""}<button class="mini-btn" data-action="delete-entry" data-id="${e.id}" title="Удалить">×</button></div></div>`).join(""):`<div class="empty">Пока пусто</div>`}
+    <button class="mini-btn" style="width:100%;margin-top:8px;padding:9px" data-action="add-entry" data-type="product" data-meal="${mealName}">＋ Добавить в ${mealName.toLowerCase()}</button>
+   </div>`;
+  }).join("")}</div>
+ </section>
+ <section class="card panel">
+  <div class="section-row" style="margin-bottom:12px"><div><h2>Итого за день</h2><div class="subtext" style="margin-top:3px">${mode==="plan"?"По плану":"По факту"}</div></div><strong style="font-size:21px">${fmt(tot.kcal,0)} ккал</strong></div>
+  <div class="macro-strip"><span>Белки <b>${fmt(tot.protein)} г</b></span><span>Жиры <b>${fmt(tot.fat)} г</b></span><span>Углеводы <b>${fmt(tot.carbs)} г</b></span><span>Клетчатка <b>${fmt(tot.fiber)} г</b></span></div>
+  <div class="day-total"><span class="subtext">Стоимость рациона</span><strong>${tot.costKnown&&entries.length?fmt(tot.cost,2)+" BYN":"—"}</strong></div>
+ </section>`;
+}
+function renderProducts(){
+ return `<div class="page-head"><div><div class="eyebrow">ТВОЯ БАЗА</div><h1>Продукты</h1><div class="subtext">Пищевая ценность указывается на 100 г продукта</div></div><div class="quick-actions"><button class="primary-btn" data-action="new-product">＋ Добавить продукт</button></div></div>
+ <div class="card"><div class="section-row"><div><h2>Мои продукты</h2><div class="subtext" style="margin-top:3px">${state.products.length} позиций в базе</div></div><input id="product-search" placeholder="Поиск..." style="max-width:190px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"></div>
+ <div class="list" id="product-list">${productRows(state.products)}</div></div>
+ <div class="form-note" style="margin-top:12px">Демонстрационные значения можно редактировать. Для точного расчёта внеси данные с упаковки конкретного продукта.</div>`;
+}
+function productRows(items){return items.map(p=>`<div class="list-row" data-search="${esc((p.name+" "+(p.category||"")).toLowerCase())}"><div class="entry-icon">◌</div><div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">${esc(p.category||"Без категории")} · ${fmt(p.kcal,0)} ккал · Б ${fmt(p.protein)} · Ж ${fmt(p.fat)} · У ${fmt(p.carbs)} · Кл ${fmt(p.fiber)}</div></div><span class="pill">${p.price==null?"Без цены":fmt(p.price,2)+" BYN/100 г"}</span><button class="mini-btn" data-action="edit-product" data-id="${p.id}">Изменить</button></div>`).join("")||`<div class="empty">Продуктов пока нет. Добавь первый продукт.</div>`}
+function renderRecipes(){
+ return `<div class="page-head"><div><div class="eyebrow">СОБСТВЕННЫЕ БЛЮДА</div><h1>Рецепты</h1><div class="subtext">Собирай блюда из продуктов — КБЖУ и стоимость рассчитаются автоматически</div></div><button class="primary-btn" data-action="create-recipe">＋ Создать рецепт</button></div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${state.recipes.map(r=>{const c=calcRecipe(r).perServing;return `<div class="card"><div class="section-row"><div class="entry-icon">▤</div><span class="pill">${r.servings} порц.</span></div><h3>${esc(r.name)}</h3><div class="subtext" style="margin:5px 0 14px">${r.ingredients.length} ингредиентов · ${fmt(calcRecipe(r).totalGrams,0)} г всего</div><div style="font-size:22px;font-weight:750">${fmt(c.kcal,0)} <span class="subtext">ккал / порция</span></div><div class="macro-strip" style="margin:9px 0 15px"><span>Б ${fmt(c.protein)} г</span><span>Ж ${fmt(c.fat)} г</span><span>У ${fmt(c.carbs)} г</span><span>Кл ${fmt(c.fiber)} г</span></div><div class="section-row" style="margin:0"><button class="mini-btn green" data-action="add-recipe-to-day" data-id="${r.id}">＋ В рацион</button><button class="mini-btn" data-action="edit-recipe" data-id="${r.id}">Изменить</button><button class="mini-btn" data-action="delete-recipe" data-id="${r.id}">Удалить</button></div></div>`}).join("")||`<div class="card empty" style="grid-column:1/-1;padding:40px">Пока нет сохранённых рецептов.<br>Создай первый — добавь ингредиенты и количество порций.</div>`}</div>`;
+}
+function renderShopping(){
+ const dates=weekDates(selectedDate),totals={};
+ dates.forEach(d=>(state.days[d]?.plan||[]).forEach(e=>(e.components||[]).forEach(c=>{totals[c.productId]=(totals[c.productId]||0)+c.grams})));
+ const rows=Object.entries(totals).map(([pid,grams])=>({p:state.products.find(p=>p.id===pid),grams})).filter(x=>x.p);
+ return `<div class="page-head"><div><div class="eyebrow">НА ОСНОВЕ ПЛАНА</div><h1>Список покупок</h1><div class="subtext">Ингредиенты из запланированных блюд за неделю</div></div><button class="soft-btn" data-action="clear-shopping">Сбросить отметки</button></div>
+ <div class="card"><div class="section-row"><div><h2>Неделя</h2><div class="subtext" style="margin-top:3px">${niceDate(dates[0])} — ${niceDate(dates[6])}</div></div><span class="pill">${rows.length} продуктов</span></div>
+ ${rows.length?rows.map(({p,grams})=>`<div class="shopping-item ${state.shoppingChecked[p.id]?"checked":""}"><input type="checkbox" data-action="check-shopping" data-id="${p.id}" ${state.shoppingChecked[p.id]?"checked":""}><label>${esc(p.name)}<div class="subtext">${fmt(grams,0)} г</div></label><span class="pill">${p.price==null?"—":fmt(p.price*grams/100,2)+" BYN"}</span></div>`).join(""):`<div class="empty">Пока список пуст.<br>Запланируй продукты или рецепты на любой день этой недели.</div>`}
+ <div class="day-total"><span class="subtext">Ориентировочная стоимость</span><strong>${rows.length&&rows.every(x=>x.p.price!=null)?fmt(rows.reduce((a,x)=>a+x.p.price*x.grams/100,0),2)+" BYN":"—"}</strong></div></div>`;
+}
+function renderStats(){
+ const dates=weekDates(selectedDate),facts=dates.map(d=>({date:d,tot:sumEntries(state.days[d]?.fact||[])})),avg=facts.reduce((a,x)=>a+x.tot.protein,0)/7;
+ const max=Math.max(1,...facts.map(x=>x.tot.protein));
+ return `<div class="page-head"><div><div class="eyebrow">АНАЛИТИКА</div><h1>Статистика</h1><div class="subtext">Неделя, питание и динамика веса</div></div><button class="primary-btn" data-action="add-weight">＋ Добавить вес</button></div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:15px">
+ <div class="card"><div class="subtext">Средний белок / день</div><div class="metric-value">${fmt(avg)} <small>г</small></div></div>
+ <div class="card"><div class="subtext">Дней с учётом</div><div class="metric-value">${facts.filter(x=>state.days[x.date]?.fact?.length).length} <small>/ 7</small></div></div>
+ <div class="card"><div class="subtext">Дней с нормой белка</div><div class="metric-value">${facts.filter(x=>x.tot.protein>=state.goals.protein).length} <small>/ 7</small></div></div>
+ <div class="card"><div class="subtext">Средняя клетчатка</div><div class="metric-value">${fmt(facts.reduce((a,x)=>a+x.tot.fiber,0)/7)} <small>г</small></div></div>
+ </div>
+ <div class="card"><div class="section-row"><div><h2>Белок за неделю</h2><div class="subtext" style="margin-top:3px">Фактически съедено · цель ${fmt(state.goals.protein,0)} г в день</div></div><span class="pill green">Приоритет №1</span></div>
+ <div class="week-bars">${facts.map(x=>`<div class="week-col"><div class="week-bar" style="height:${Math.max(3,x.tot.protein/max*112)}px"><span style="background:${x.tot.protein>=state.goals.protein?"#8bb95b":"#dceec5"}"></span></div><div class="week-day">${shortDay(x.date)}</div><div class="form-note">${Math.round(x.tot.protein)} г</div></div>`).join("")}</div></div>
+ <div class="card panel"><div class="section-row"><div><h2>Вес</h2><div class="subtext" style="margin-top:3px">Записи по датам</div></div><span class="pill">${state.weights.length} замеров</span></div>
+ ${state.weights.length?state.weights.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div class="weight-row"><span>${niceDate(w.date)}</span><strong>${fmt(w.value,2)} кг</strong></div>`).join(""):`<div class="empty">Пока нет замеров. Добавь вес, чтобы отслеживать динамику.</div>`}</div>`;
+}
+function openModal(title,body){document.getElementById("modal-root").innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><div class="eyebrow">РАЦИОН</div><h2>${title}</h2></div><button class="modal-close" data-action="close-modal">×</button></div><div id="modal-body">${body}</div></div></div>`}
+function closeModal(){document.getElementById("modal-root").innerHTML="";modalDraft=null}
+function productOptions(selected){return state.products.map(p=>`<option value="${p.id}" ${p.id===selected?"selected":""}>${esc(p.name)}</option>`).join("")}
+function addEntryModal(type,mealName){
+ const meal=mealName||"Завтрак";
+ if(type==="product"){
+  openModal("Добавить продукт",`<div class="modal-stack">
+   <div class="field"><label>Продукт</label><select id="entry-product">${productOptions(state.products[0]?.id)}</select></div>
+   <div class="form-grid"><div class="field"><label>Количество, г</label><input id="entry-amount" type="number" min="1" value="100"></div><div class="field"><label>Приём пищи</label><select id="entry-meal">${mealOptions(meal)}</select></div></div>
+   <div id="entry-preview" class="recipe-preview"></div>
+   <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-entry" data-type="product">Добавить в ${mode==="plan"?"план":"факт"}</button></div>
+  </div>`);
+  updateEntryPreview();document.getElementById("entry-product").addEventListener("change",updateEntryPreview);document.getElementById("entry-amount").addEventListener("input",updateEntryPreview);
+ }else{
+  openModal("Добавить рецепт",`<div class="modal-stack">
+   ${state.recipes.length?`<div class="field"><label>Рецепт</label><select id="entry-recipe">${state.recipes.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select></div><div class="form-grid"><div class="field"><label>Количество порций</label><input id="entry-amount" type="number" min=".25" step=".25" value="1"></div><div class="field"><label>Приём пищи</label><select id="entry-meal">${mealOptions(meal)}</select></div></div><div id="entry-preview" class="recipe-preview"></div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-entry" data-type="recipe">Добавить в ${mode==="plan"?"план":"факт"}</button></div>`:`<div class="empty">Сначала создай рецепт из продуктов.</div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Закрыть</button><button class="primary-btn" data-action="create-recipe">Создать рецепт</button></div>`}
+  </div>`);
+  if(state.recipes.length){updateEntryPreview();document.getElementById("entry-recipe").addEventListener("change",updateEntryPreview);document.getElementById("entry-amount").addEventListener("input",updateEntryPreview)}
+ }
+}
+function mealOptions(selected){return ["Завтрак","Обед","Ужин","Перекус"].map(m=>`<option ${m===selected?"selected":""}>${m}</option>`).join("")}
+function updateEntryPreview(){
+ const box=document.getElementById("entry-preview");if(!box)return;
+ let n,name;
+ if(document.getElementById("entry-product")){const p=state.products.find(x=>x.id===document.getElementById("entry-product").value);const g=num(document.getElementById("entry-amount").value);if(!p)return;n=calcProduct(p,g);name=p.name}
+ else{const r=state.recipes.find(x=>x.id===document.getElementById("entry-recipe").value);const q=num(document.getElementById("entry-amount").value);if(!r)return;const c=calcRecipe(r).perServing;n=Object.fromEntries(["kcal","protein","fat","carbs","fiber","cost"].map(k=>[k,num(c[k])*q]));name=r.name}
+ box.innerHTML=`<div class="subtext">${esc(name)} · расчёт</div><strong>${fmt(n.kcal,0)} ккал</strong><div class="macro-strip"><span>Б ${fmt(n.protein)} г</span><span>Ж ${fmt(n.fat)} г</span><span>У ${fmt(n.carbs)} г</span><span>Кл ${fmt(n.fiber)} г</span></div>`;
+}
+function saveEntry(type){
+ const mealName=document.getElementById("entry-meal").value;let entry;
+ if(type==="product"){
+  const p=state.products.find(x=>x.id===document.getElementById("entry-product").value),grams=num(document.getElementById("entry-amount").value);if(!p||grams<=0)return showToast("Укажи корректное количество");
+  const n=calcProduct(p,grams);entry={id:id("e"),type,refId:p.id,name:p.name,meal:mealName,amount:fmt(grams,0)+" г",grams,...n,components:[{productId:p.id,grams}]};
+ }else{
+  const r=state.recipes.find(x=>x.id===document.getElementById("entry-recipe").value),q=num(document.getElementById("entry-amount").value);if(!r||q<=0)return showToast("Укажи количество порций");
+  const c=calcRecipe(r),n=Object.fromEntries(["kcal","protein","fat","carbs","fiber"].map(k=>[k,c.perServing[k]*q]));
+  entry={id:id("e"),type,refId:r.id,name:r.name,meal:mealName,amount:fmt(q,2)+" порц.",servings:q,...n,cost:c.perServing.cost==null?null:c.perServing.cost*q,components:r.ingredients.map(x=>({productId:x.productId,grams:x.grams*q/r.servings}))};
+ }
+ day()[mode].push(entry);save();closeModal();render();showToast("Добавлено в "+(mode==="plan"?"план":"факт"));
+}
+function openProductForm(product){
+ const p=product||{name:"",category:"",kcal:"",protein:"",fat:"",carbs:"",fiber:"",price:""};
+ openModal(product?"Изменить продукт":"Новый продукт",`<div class="modal-stack">
+  <div class="field"><label>Название</label><input id="p-name" value="${esc(p.name)}" placeholder="Например, куриное филе"></div>
+  <div class="field"><label>Категория</label><input id="p-category" value="${esc(p.category||"")}" placeholder="Мясо, овощи, молочные продукты..."></div>
+  <div class="form-grid">
+   ${[["kcal","Калории, ккал"],["protein","Белки, г"],["fat","Жиры, г"],["carbs","Углеводы, г"],["fiber","Клетчатка, г"]].map(([k,l])=>`<div class="field"><label>${l} на 100 г</label><input id="p-${k}" type="number" min="0" step="any" value="${p[k]??""}"></div>`).join("")}
+   <div class="field"><label>Цена за 100 г, BYN</label><input id="p-price" type="number" min="0" step="any" value="${p.price??""}" placeholder="Необязательно"></div>
+  </div><div class="form-note">Пищевая ценность указывается на 100 г продукта. Если цена неизвестна — оставь поле пустым.</div>
+  <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-product" data-id="${product?.id||""}">Сохранить</button></div>
+ </div>`);
+}
+function saveProduct(existingId){
+ const name=document.getElementById("p-name").value.trim();if(!name)return showToast("Добавь название продукта");
+ const p={id:existingId||id("p"),name,category:document.getElementById("p-category").value.trim(),kcal:num(document.getElementById("p-kcal").value),protein:num(document.getElementById("p-protein").value),fat:num(document.getElementById("p-fat").value),carbs:num(document.getElementById("p-carbs").value),fiber:num(document.getElementById("p-fiber").value),price:document.getElementById("p-price").value===""?null:num(document.getElementById("p-price").value)};
+ const idx=state.products.findIndex(x=>x.id===existingId);if(idx>=0)state.products[idx]=p;else state.products.push(p);
+ save();closeModal();render();showToast(idx>=0?"Продукт обновлён":"Продукт добавлен");
+}
+function createRecipeForm(recipe){
+ modalDraft={name:recipe?.name||"",servings:recipe?.servings||1,ingredients:recipe?recipe.ingredients.map(x=>({...x})): [{productId:state.products[0]?.id||"",grams:100}],editId:recipe?.id||null};
+ renderRecipeForm();
+}
+function renderRecipeForm(){
+ const d=modalDraft;
+ openModal(d.editId?"Изменить рецепт":"Новый рецепт",`<div class="modal-stack">
+  <div class="field"><label>Название блюда</label><input id="r-name" value="${esc(d.name)}" placeholder="Например, ПП-шаурма"></div>
+  <div class="field"><label>Количество порций во всём рецепте</label><input id="r-servings" type="number" min="1" step="1" value="${d.servings}"></div>
+  <div class="section-row" style="margin:3px 0 0"><h3>Ингредиенты</h3><button class="mini-btn green" data-action="add-ingredient">＋ Добавить ингредиент</button></div>
+  <div id="ingredient-rows">${d.ingredients.map((ing,i)=>`<div class="recipe-ingredient" style="margin-bottom:9px"><div class="field"><label>${i===0?"Продукт":""}</label><select data-ing-product="${i}">${productOptions(ing.productId)}</select></div><div class="field"><label>${i===0?"Граммы":""}</label><input data-ing-grams="${i}" type="number" min="1" value="${ing.grams}"></div><button class="remove-row" data-action="remove-ingredient" data-index="${i}" title="Удалить">×</button></div>`).join("")}</div>
+  <div class="recipe-preview" id="recipe-draft-preview">${draftPreview()}</div>
+  <div class="form-note">КБЖУ и стоимость рассчитаются по продуктам из твоей базы. Показатели будут рассчитаны на одну порцию.</div>
+  <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-recipe">Сохранить рецепт</button></div>
+ </div>`);
+ document.getElementById("r-name").addEventListener("input",e=>modalDraft.name=e.target.value);
+ document.getElementById("r-servings").addEventListener("input",e=>{modalDraft.servings=Math.max(1,num(e.target.value));refreshDraftPreview()});
+ document.querySelectorAll("[data-ing-product]").forEach(el=>el.addEventListener("change",e=>{modalDraft.ingredients[Number(e.target.dataset.ingProduct)].productId=e.target.value;refreshDraftPreview()}));
+ document.querySelectorAll("[data-ing-grams]").forEach(el=>el.addEventListener("input",e=>{modalDraft.ingredients[Number(e.target.dataset.ingGrams)].grams=num(e.target.value);refreshDraftPreview()}));
+}
+function draftPreview(){
+ const d=modalDraft;if(!d)return "";let totals={kcal:0,protein:0,fat:0,carbs:0,fiber:0,cost:0,costKnown:true};
+ d.ingredients.forEach(i=>{const p=state.products.find(x=>x.id===i.productId);if(!p)return;const n=calcProduct(p,i.grams);["kcal","protein","fat","carbs","fiber"].forEach(k=>totals[k]+=n[k]);if(n.cost==null)totals.costKnown=false;else totals.cost+=n.cost});
+ const s=Math.max(1,num(d.servings));return `<div class="subtext">На одну порцию</div><strong>${fmt(totals.kcal/s,0)} ккал</strong><div class="macro-strip"><span>Б ${fmt(totals.protein/s)} г</span><span>Ж ${fmt(totals.fat/s)} г</span><span>У ${fmt(totals.carbs/s)} г</span><span>Кл ${fmt(totals.fiber/s)} г</span></div><div class="form-note" style="margin-top:7px">Стоимость: ${totals.costKnown?fmt(totals.cost/s,2)+" BYN":"добавь цены продуктов"}</div>`;
+}
+function refreshDraftPreview(){const el=document.getElementById("recipe-draft-preview");if(el)el.innerHTML=draftPreview()}
+function saveRecipe(){
+ const name=document.getElementById("r-name").value.trim();modalDraft.name=name;modalDraft.servings=Math.max(1,num(document.getElementById("r-servings").value));
+ if(!name)return showToast("Укажи название рецепта");
+ modalDraft.ingredients=modalDraft.ingredients.filter(x=>x.productId&&num(x.grams)>0);
+ if(!modalDraft.ingredients.length)return showToast("Добавь хотя бы один ингредиент");
+ const r={id:modalDraft.editId||id("r"),name,servings:modalDraft.servings,ingredients:modalDraft.ingredients.map(x=>({productId:x.productId,grams:num(x.grams)}))};
+ const idx=state.recipes.findIndex(x=>x.id===r.id);if(idx>=0)state.recipes[idx]=r;else state.recipes.push(r);
+ save();closeModal();page="recipes";render();showToast(idx>=0?"Рецепт обновлён":"Рецепт сохранён");
+}
+function openSettings(){
+ openModal("Настройки целей",`<div class="modal-stack"><div class="form-grid">
+ <div class="field"><label>Белок, г / день</label><input id="goal-protein" type="number" min="1" value="${state.goals.protein}"></div>
+ <div class="field"><label>Клетчатка, г / день</label><input id="goal-fiber" type="number" min="1" value="${state.goals.fiber}"></div>
+ <div class="field" style="grid-column:1/-1"><label>Калории, ккал / день</label><input id="goal-calories" type="number" min="1" value="${state.goals.calories??""}" placeholder="Пока не задано"></div>
+ </div><div class="form-note">Белок и клетчатка сейчас установлены как рабочие ориентиры для тестирования. Калорийность оставлена пустой до отдельного расчёта.</div>
+ <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-settings">Сохранить</button></div></div>`);
+}
+function saveSettings(){state.goals.protein=Math.max(1,num(document.getElementById("goal-protein").value));state.goals.fiber=Math.max(1,num(document.getElementById("goal-fiber").value));const c=document.getElementById("goal-calories").value;state.goals.calories=c===""?null:Math.max(1,num(c));save();closeModal();render();showToast("Цели обновлены")}
+function openWeightForm(){
+ openModal("Добавить замер веса",`<div class="modal-stack"><div class="field"><label>Дата</label><input id="weight-date" type="date" value="${selectedDate}"></div><div class="field"><label>Вес, кг</label><input id="weight-value" type="number" min="1" step=".01" placeholder="Например, 90.50"></div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-weight">Сохранить</button></div></div>`);
+}
+function saveWeight(){const date=document.getElementById("weight-date").value,value=num(document.getElementById("weight-value").value);if(!date||value<=0)return showToast("Проверь дату и вес");state.weights.push({id:id("w"),date,value});state.weights.sort((a,b)=>a.date.localeCompare(b.date));save();closeModal();render();showToast("Замер сохранён")}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ration-backup.json";a.click();URL.revokeObjectURL(a.href);showToast("Резервная копия подготовлена")}
+function importData(){openModal("Импорт данных",`<div class="modal-stack"><div class="subtext">Выбери ранее сохранённый файл ration-backup.json. Текущие данные будут заменены.</div><div class="field"><label>Файл резервной копии</label><input id="import-file" type="file" accept="application/json"></div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="import-data">Импортировать</button></div></div>`)}
+function doImport(){const f=document.getElementById("import-file").files[0];if(!f)return showToast("Выбери файл");const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.products||!data.days)throw new Error();state={...structuredClone(defaultState),...data};save();closeModal();render();showToast("Данные импортированы")}catch(e){showToast("Не удалось прочитать файл")}};reader.readAsText(f)}
+function getWeekShopping(){const totals={};weekDates(selectedDate).forEach(d=>(state.days[d]?.plan||[]).forEach(e=>(e.components||[]).forEach(c=>totals[c.productId]=(totals[c.productId]||0)+c.grams)));return totals}
+function handleAction(action,el){
+ const idv=el.dataset.id;
+ switch(action){
+ case "mode":mode=el.dataset.mode;render();break;
+ case "add-entry":addEntryModal(el.dataset.type,el.dataset.meal);break;
+ case "create-recipe":createRecipeForm();break;
+ case "save-entry":saveEntry(el.dataset.type);break;
+ case "close-modal":closeModal();break;
+ case "backdrop":if(el===document.querySelector(".modal-backdrop"))closeModal();break;
+ case "new-product":openProductForm();break;
+ case "edit-product":openProductForm(state.products.find(p=>p.id===idv));break;
+ case "save-product":saveProduct(el.dataset.id||null);break;
+ case "add-ingredient":collectDraftFromDOM();modalDraft.ingredients.push({productId:state.products[0]?.id||"",grams:100});renderRecipeForm();break;
+ case "remove-ingredient":collectDraftFromDOM();modalDraft.ingredients.splice(Number(el.dataset.index),1);if(!modalDraft.ingredients.length)modalDraft.ingredients.push({productId:state.products[0]?.id||"",grams:100});renderRecipeForm();break;
+ case "save-recipe":collectDraftFromDOM();saveRecipe();break;
+ case "edit-recipe":createRecipeForm(state.recipes.find(r=>r.id===idv));break;
+ case "delete-recipe":if(confirm("Удалить рецепт?")){state.recipes=state.recipes.filter(r=>r.id!==idv);save();render()}break;
+ case "add-recipe-to-day":{const r=state.recipes.find(x=>x.id===idv);if(r){mode="plan";addEntryModal("recipe","Ужин");setTimeout(()=>{const s=document.getElementById("entry-recipe");if(s){s.value=r.id;updateEntryPreview()}},0)}break}
+ case "to-fact":{const e=day().plan.find(x=>x.id===idv);if(e&&!day().fact.some(x=>x.sourceId===e.id)){day().fact.push({...e,id:id("e"),sourceId:e.id})}save();render();break}
+ case "delete-entry":day()[mode]=day()[mode].filter(x=>x.id!==idv);save();render();break;
+ case "settings":openSettings();break;
+ case "save-settings":saveSettings();break;
+ case "add-weight":openWeightForm();break;
+ case "save-weight":saveWeight();break;
+ case "export":exportData();break;
+ case "import":importData();break;
+ case "import-data":doImport();break;
+ case "date-prev":changeDate(-1);break;
+ case "date-next":changeDate(1);break;
+ case "clear-shopping":state.shoppingChecked={};save();render();break;
+ }
+}
+function collectDraftFromDOM(){
+ if(!modalDraft)return;
+ const n=document.getElementById("r-name"),s=document.getElementById("r-servings");if(n)modalDraft.name=n.value;if(s)modalDraft.servings=Math.max(1,num(s.value));
+ document.querySelectorAll("[data-ing-product]").forEach(el=>{const i=Number(el.dataset.ingProduct);if(modalDraft.ingredients[i])modalDraft.ingredients[i].productId=el.value});
+ document.querySelectorAll("[data-ing-grams]").forEach(el=>{const i=Number(el.dataset.ingGrams);if(modalDraft.ingredients[i])modalDraft.ingredients[i].grams=num(el.value)});
+}
+function changeDate(delta){const d=new Date(selectedDate+"T12:00:00");d.setDate(d.getDate()+delta);selectedDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;render()}
+document.addEventListener("click",e=>{
+ const actionEl=e.target.closest("[data-action]");if(actionEl){if(actionEl.dataset.action==="backdrop"&&e.target!==actionEl)return;handleAction(actionEl.dataset.action,actionEl);return}
+ const pageEl=e.target.closest("[data-page]");if(pageEl)setPage(pageEl.dataset.page);
+});
+document.addEventListener("change",e=>{
+ if(e.target.id==="selected-date"){selectedDate=e.target.value||localDate();render()}
+ if(e.target.matches("[data-action='check-shopping']")){state.shoppingChecked[e.target.dataset.id]=e.target.checked;save();render()}
+});
+document.addEventListener("input",e=>{
+ if(e.target.id==="product-search"){const q=e.target.value.toLowerCase();document.querySelectorAll("#product-list .list-row").forEach(row=>row.style.display=row.dataset.search.includes(q)?"":"none")}
+});
+render();
+</script>
+</body>
+</html>
