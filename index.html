@@ -163,6 +163,34 @@ h3{font-size:15px;margin:0;font-weight:700}
  .mobile-nav button.active{color:#4e7c2d;font-weight:750}.mobile-nav b{font-size:19px;font-weight:500}
  .entry-actions{flex-direction:column}.page-head .quick-actions{width:100%}.page-head .quick-actions button{flex:1}
 }
+
+/* Product details and package / piece quantity selector */
+.product-more{background:#edf6e2;color:#527d31;padding:7px 11px}
+.product-detail-hero{display:flex;align-items:center;gap:16px}
+.product-detail-image{width:112px;height:112px;flex:none;border-radius:18px;background:#f5f6f4;display:grid;place-items:center;overflow:hidden;color:#a0a8a0;font-size:28px}
+.product-detail-image img{width:100%;height:100%;object-fit:contain;background:#fff}
+.product-detail-main{min-width:0;display:flex;flex-direction:column;gap:7px}
+.product-detail-kcal{font-size:24px;font-weight:760;letter-spacing:-.7px}
+.product-detail-kcal span{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.product-detail-list{background:#f7f8f8;border-radius:14px;padding:4px 13px}
+.product-detail-line{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #e9ecee;font-size:13px}
+.product-detail-line:last-child{border-bottom:0}
+.product-detail-line span{color:var(--muted)}
+.product-detail-line strong{text-align:right;font-weight:650}
+.quantity-switch{display:flex;gap:4px;background:#f0f2f4;padding:4px;border-radius:13px;width:max-content;max-width:100%}
+.quantity-switch button{border:0;background:transparent;border-radius:10px;padding:9px 14px;color:#7a828c;font-size:13px;font-weight:650}
+.quantity-switch button.active{background:#fff;color:#222830;box-shadow:0 2px 7px rgba(0,0,0,.05)}
+@media(max-width:600px){
+ .product-row{flex-wrap:wrap}
+ .product-details{flex:1 1 calc(100% - 75px)}
+ .product-side{width:100%;margin-left:68px;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap}
+ .product-price{font-size:12px}
+ .product-detail-hero{align-items:flex-start}
+ .product-detail-image{width:88px;height:88px}
+ .product-detail-kcal{font-size:21px}
+ .product-detail-line{font-size:12px}
+}
+
 </style>
 </head>
 <body>
@@ -223,6 +251,7 @@ let page = "today";
 let mode = "plan";
 let selectedDate = localDate();
 let modalDraft = null;
+let entryQuantityMode = "grams";
 function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function loadState(){
  try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved)return {...structuredClone(defaultState),...saved,goals:{...defaultState.goals,...saved.goals}}}catch(e){}
@@ -255,6 +284,7 @@ function syncProductsFromSheets(showMessage=true){
      id:String(x.id||id("sheet")),name:String(x.name).trim(),category:String(x.category||""),
      brand:String(x.brand||""),manufacturer:String(x.manufacturer||""),
      package_weight_g:packageWeight,package_price:packagePrice,
+     unit_type:String(x.unit_type||""),
      kcal:num(x.kcal),protein:num(x.protein),fat:num(x.fat),carbs:num(x.carbs),fiber:num(x.fiber),
      price,price_100g:price,image_url:String(x.image_url||""),
      product_state:String(x.product_state||""),notes:String(x.notes||""),_source:"sheets"
@@ -309,6 +339,19 @@ function syncProductsFromSheets(showMessage=true){
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function fmt(v,d=1){return num(v).toLocaleString("ru-RU",{maximumFractionDigits:d})}
+function normalizeUnitType(value, product){
+ const v=String(value||"").trim().toLowerCase();
+ if(["шт","шт.","штука","штуки","штук","piece","pieces"].includes(v))return "шт.";
+ if(["упаковка","упаковки","уп.","pack","package","packages"].includes(v))return "упаковка";
+ // Если единица не задана в таблице, распознаём продукты, которые обычно считают поштучно.
+ const name=String(product?.name||"").trim().toLowerCase().replace(/ё/g,"е");
+ if(/^(банан|бананы|яйцо|яйца|яблоко|яблоки|груша|груши|апельсин|апельсины|мандарин|мандарины|лимон|лимоны|лайм|лаймы|киви|авокадо)$/.test(name))return "шт.";
+ return "упаковка";
+}
+function productUnitType(p){return normalizeUnitType(p?.unit_type,p)}
+function productUnitLabel(p){return productUnitType(p)==="шт."?"шт.":"уп."}
+function productUnitWord(p){return productUnitType(p)==="шт."?"штуки":"упаковки"}
+function productUnitSingular(p){return productUnitType(p)==="шт."?"штука":"упаковка"}
 function id(prefix="id"){return prefix+"_"+Math.random().toString(36).slice(2,10)}
 function day(date=selectedDate){if(!state.days[date])state.days[date]={plan:[],fact:[]};return state.days[date]}
 function calcProduct(p,grams){const m=num(grams)/100;return {kcal:p.kcal*m,protein:p.protein*m,fat:p.fat*m,carbs:p.carbs*m,fiber:p.fiber*m,cost:p.price==null?null:num(p.price)*m}}
@@ -380,33 +423,66 @@ function renderToday(){
 }
 function renderProducts(){
  const lastSync=sheetsLastSync?` · обновлено ${sheetsLastSync.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}`:"";
- return `<div class="page-head"><div><div class="eyebrow">ТВОЯ БАЗА</div><h1>Продукты</h1><div class="subtext">Google Sheets: ${esc(sheetsStatus)}${lastSync}</div></div><div class="quick-actions"><button class="soft-btn" data-action="sync-products">↻ Обновить из таблицы</button><button class="primary-btn" data-action="new-product">＋ Добавить вручную</button></div></div>
+ return `<div class="page-head"><div><div class="eyebrow">ТВОЯ БАЗА</div><h1>Продукты</h1><div class="subtext">Google Sheets: ${esc(sheetsStatus)}${lastSync}</div></div><div class="quick-actions"><button class="soft-btn" data-action="sync-products">↻ Обновить из таблицы</button></div></div>
  <div class="card"><div class="section-row"><div><h2>Каталог продуктов</h2><div class="subtext" style="margin-top:3px">${state.products.length} позиций · пищевая ценность на 100 г</div></div><input id="product-search" placeholder="Поиск..." style="max-width:190px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"></div>
  <div class="list" id="product-list">${productRows(state.products)}</div></div>
- <div class="form-note" style="margin-top:12px">Основной каталог загружается из Google Sheets. Фотографии, бренд, производитель, упаковка и стоимость берутся из таблицы. Чтобы изменить продукт из таблицы, отредактируй его в Google Sheets и нажми «Обновить из таблицы».</div>`;
+ <div class="form-note" style="margin-top:12px">Каталог и характеристики продуктов загружаются из Google Sheets. Нажми «Подробнее», чтобы посмотреть состав карточки продукта.</div>`;
 }
 function productRows(items){
  return items.map(p=>{
   const photo=String(p.image_url||"").trim();
-  const packageInfo=p.package_weight_g?`${fmt(p.package_weight_g,0)} г в упаковке`:"Вес упаковки не указан";
-  const brandInfo=[p.brand,p.manufacturer].filter(Boolean).join(" · ");
-  const extra=[p.product_state,p.notes].filter(Boolean).join(" · ");
+  const unitType=productUnitType(p);
+  const packageInfo=p.package_weight_g
+   ?`${fmt(p.package_weight_g,0)} г ${unitType==="шт."?"в одной штуке":"в упаковке"}`
+   :"Вес не указан";
   const searchText=[p.name,p.category,p.brand,p.manufacturer,p.notes,p.product_state].filter(Boolean).join(" ").toLowerCase();
   return `<div class="product-row" data-search="${esc(searchText)}">
    <div class="product-photo">${photo?`<img src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:"◌"}</div>
    <div class="product-details">
     <div class="product-title">${esc(p.name)}</div>
-    <div class="product-brand">${esc([p.category||"Без категории",brandInfo].filter(Boolean).join(" · "))}</div>
+    <div class="product-brand">${esc(p.category||"Без категории")}</div>
     <div class="product-nutrition">${fmt(p.kcal,0)} ккал · Б ${fmt(p.protein)} · Ж ${fmt(p.fat)} · У ${fmt(p.carbs)} · Кл ${fmt(p.fiber)} на 100 г</div>
-    <div class="product-extra"><span class="pill">${esc(packageInfo)}</span>${extra?`<span class="product-state">${esc(extra)}</span>`:""}</div>
+    <div class="product-extra"><span class="pill">${esc(packageInfo)}</span></div>
    </div>
    <div class="product-side">
     <div class="product-price">${p.price==null?"Цена не указана":fmt(p.price,2)+" BYN / 100 г"}</div>
-    ${p.package_price!=null?`<span class="pill">${fmt(p.package_price,2)} BYN / упаковка</span>`:""}
-    ${p._source==="sheets"?`<span class="pill green">Google Sheets</span>`:`<button class="mini-btn" data-action="edit-product" data-id="${esc(p.id)}">Изменить</button>`}
+    ${p.package_price!=null?`<span class="pill">${fmt(p.package_price,2)} BYN / ${unitType==="шт."?"шт.":"упаковка"}</span>`:""}
+    <button class="mini-btn product-more" data-action="product-details" data-id="${esc(p.id)}">Подробнее</button>
    </div>
   </div>`;
- }).join("")||`<div class="empty">Продуктов пока нет. Добавь их в Google Sheets или вручную.</div>`;
+ }).join("")||`<div class="empty">Продуктов пока нет. Добавь их в Google Sheets.</div>`;
+}
+function openProductDetails(p){
+ if(!p)return;
+ const photo=String(p.image_url||"").trim();
+ const unitType=productUnitType(p);
+ const unitName=unitType==="шт."?"штуки":"упаковки";
+ const unitPriceLabel=unitType==="шт."?"за штуку":"за упаковку";
+ const detailRows=[
+  p.brand?["Бренд",p.brand]:null,
+  p.manufacturer?["Производитель",p.manufacturer]:null,
+  p.package_weight_g?["Вес "+(unitType==="шт."?"одной штуки":"упаковки"),fmt(p.package_weight_g,0)+" г"]:null,
+  p.package_price!=null?["Цена "+unitPriceLabel,fmt(p.package_price,2)+" BYN"]:null,
+  p.product_state?["Состояние",p.product_state]:null,
+  ["Единица учёта",unitType==="шт."?"Штука":"Упаковка"],
+  p.notes?["Заметки",p.notes]:null
+ ].filter(Boolean);
+ openModal(p.name,`<div class="modal-stack">
+  <div class="product-detail-hero">
+   <div class="product-detail-image">${photo?`<img src="${esc(photo)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:"◌"}</div>
+   <div class="product-detail-main">
+    <div class="subtext">${esc(p.category||"Без категории")}</div>
+    <div class="product-detail-kcal">${fmt(p.kcal,0)} ккал <span>на 100 г</span></div>
+    <div class="macro-strip"><span>Б ${fmt(p.protein)} г</span><span>Ж ${fmt(p.fat)} г</span><span>У ${fmt(p.carbs)} г</span><span>Кл ${fmt(p.fiber)} г</span></div>
+   </div>
+  </div>
+  ${detailRows.length?`<div class="product-detail-list">${detailRows.map(([label,value])=>`<div class="product-detail-line"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join("")}</div>`:""}
+  <div class="product-detail-list">
+   <div class="product-detail-line"><span>Стоимость за 100 г</span><strong>${p.price==null?"Не указана":fmt(p.price,2)+" BYN"}</strong></div>
+   <div class="product-detail-line"><span>Единица добавления</span><strong>${unitName}</strong></div>
+  </div>
+  <div class="modal-actions"><button class="primary-btn" data-action="close-modal">Готово</button></div>
+ </div>`);
 }
 function renderRecipes(){
  return `<div class="page-head"><div><div class="eyebrow">СОБСТВЕННЫЕ БЛЮДА</div><h1>Рецепты</h1><div class="subtext">Собирай блюда из продуктов — КБЖУ и стоимость рассчитаются автоматически</div></div><button class="primary-btn" data-action="create-recipe">＋ Создать рецепт</button></div>
@@ -442,13 +518,28 @@ function productOptions(selected){return state.products.map(p=>`<option value="$
 function addEntryModal(type,mealName){
  const meal=mealName||"Завтрак";
  if(type==="product"){
+  const initialProduct=state.products[0];
+  entryQuantityMode=initialProduct&&num(initialProduct.package_weight_g)>0?"unit":"grams";
   openModal("Добавить продукт",`<div class="modal-stack">
-   <div class="field"><label>Продукт</label><select id="entry-product">${productOptions(state.products[0]?.id)}</select></div>
-   <div class="form-grid"><div class="field"><label>Количество, г</label><input id="entry-amount" type="number" min="1" value="100"></div><div class="field"><label>Приём пищи</label><select id="entry-meal">${mealOptions(meal)}</select></div></div>
+   <div class="field"><label>Продукт</label><select id="entry-product">${productOptions(initialProduct?.id)}</select></div>
+   <div class="quantity-switch" id="entry-quantity-switch">
+    <button type="button" data-action="quantity-mode" data-mode="grams" class="${entryQuantityMode==="grams"?"active":""}">Граммы</button>
+    <button type="button" data-action="quantity-mode" data-mode="unit" class="${entryQuantityMode==="unit"?"active":""}">${initialProduct?productUnitWord(initialProduct):"Упаковки"}</button>
+   </div>
+   <div class="form-grid"><div class="field"><label id="entry-amount-label">Количество</label><input id="entry-amount" type="number" min="0.5" step="0.5" value="${entryQuantityMode==="unit"?"1":"100"}"></div><div class="field"><label>Приём пищи</label><select id="entry-meal">${mealOptions(meal)}</select></div></div>
+   <div class="form-note" id="entry-unit-hint"></div>
    <div id="entry-preview" class="recipe-preview"></div>
    <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-entry" data-type="product">Добавить в ${mode==="plan"?"план":"факт"}</button></div>
   </div>`);
-  updateEntryPreview();document.getElementById("entry-product").addEventListener("change",updateEntryPreview);document.getElementById("entry-amount").addEventListener("input",updateEntryPreview);
+  updateEntryQuantityUI(true);
+  updateEntryPreview();
+  document.getElementById("entry-product").addEventListener("change",()=>{
+   const p=state.products.find(x=>x.id===document.getElementById("entry-product").value);
+   entryQuantityMode=p&&num(p.package_weight_g)>0?"unit":"grams";
+   updateEntryQuantityUI(true);
+   updateEntryPreview();
+  });
+  document.getElementById("entry-amount").addEventListener("input",updateEntryPreview);
  }else{
   openModal("Добавить рецепт",`<div class="modal-stack">
    ${state.recipes.length?`<div class="field"><label>Рецепт</label><select id="entry-recipe">${state.recipes.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select></div><div class="form-grid"><div class="field"><label>Количество порций</label><input id="entry-amount" type="number" min=".25" step=".25" value="1"></div><div class="field"><label>Приём пищи</label><select id="entry-meal">${mealOptions(meal)}</select></div></div><div id="entry-preview" class="recipe-preview"></div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-entry" data-type="recipe">Добавить в ${mode==="plan"?"план":"факт"}</button></div>`:`<div class="empty">Сначала создай рецепт из продуктов.</div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Закрыть</button><button class="primary-btn" data-action="create-recipe">Создать рецепт</button></div>`}
@@ -457,69 +548,81 @@ function addEntryModal(type,mealName){
  }
 }
 function mealOptions(selected){return ["Завтрак","Обед","Ужин","Перекус"].map(m=>`<option ${m===selected?"selected":""}>${m}</option>`).join("")}
+function updateEntryQuantityUI(resetValue=false){
+ const p=state.products.find(x=>x.id===document.getElementById("entry-product")?.value);
+ const input=document.getElementById("entry-amount");
+ const label=document.getElementById("entry-amount-label");
+ const hint=document.getElementById("entry-unit-hint");
+ const switcher=document.getElementById("entry-quantity-switch");
+ if(!p||!input||!label||!hint||!switcher)return;
+ const hasUnit=num(p.package_weight_g)>0;
+ const unitButton=switcher.querySelector('[data-mode="unit"]');
+ unitButton.textContent=productUnitWord(p);
+ unitButton.classList.toggle("active",entryQuantityMode==="unit"&&hasUnit);
+ switcher.querySelector('[data-mode="grams"]').classList.toggle("active",entryQuantityMode==="grams"||!hasUnit);
+ switcher.classList.toggle("hidden",!hasUnit);
+ if(!hasUnit)entryQuantityMode="grams";
+ if(entryQuantityMode==="unit"&&hasUnit){
+  label.textContent=productUnitType(p)==="шт."?"Количество, шт.":"Количество упаковок";
+  input.min="0.5";input.step="0.5";
+  if(resetValue)input.value="1";
+  hint.textContent=`1 ${productUnitType(p)==="шт."?"шт.":"упаковка"} = ${fmt(p.package_weight_g,0)} г`;
+ }else{
+  label.textContent="Количество, г";
+  input.min="1";input.step="1";
+  if(resetValue)input.value="100";
+  hint.textContent=hasUnit?`Можно также добавить целую ${productUnitType(p)==="шт."?"штуку":"упаковку"} весом ${fmt(p.package_weight_g,0)} г.`:"Вес единицы не указан — введи граммы.";
+ }
+}
+function selectedProductGrams(){
+ const p=state.products.find(x=>x.id===document.getElementById("entry-product")?.value);
+ const quantity=num(document.getElementById("entry-amount")?.value);
+ if(!p)return 0;
+ return entryQuantityMode==="unit"&&num(p.package_weight_g)>0
+  ? quantity*num(p.package_weight_g)
+  : quantity;
+}
+function selectedProductAmountLabel(p,grams){
+ const quantity=num(document.getElementById("entry-amount")?.value);
+ if(entryQuantityMode==="unit"&&num(p.package_weight_g)>0){
+  return `${fmt(quantity,2)} ${productUnitLabel(p)} (${fmt(grams,0)} г)`;
+ }
+ return `${fmt(grams,0)} г`;
+}
 function updateEntryPreview(){
  const box=document.getElementById("entry-preview");if(!box)return;
- let n,name;
- if(document.getElementById("entry-product")){const p=state.products.find(x=>x.id===document.getElementById("entry-product").value);const g=num(document.getElementById("entry-amount").value);if(!p)return;n=calcProduct(p,g);name=p.name}
- else{const r=state.recipes.find(x=>x.id===document.getElementById("entry-recipe").value);const q=num(document.getElementById("entry-amount").value);if(!r)return;const c=calcRecipe(r).perServing;n=Object.fromEntries(["kcal","protein","fat","carbs","fiber","cost"].map(k=>[k,num(c[k])*q]));name=r.name}
- box.innerHTML=`<div class="subtext">${esc(name)} · расчёт</div><strong>${fmt(n.kcal,0)} ккал</strong><div class="macro-strip"><span>Б ${fmt(n.protein)} г</span><span>Ж ${fmt(n.fat)} г</span><span>У ${fmt(n.carbs)} г</span><span>Кл ${fmt(n.fiber)} г</span></div>`;
+ let n,name,detail="";
+ if(document.getElementById("entry-product")){
+  const p=state.products.find(x=>x.id===document.getElementById("entry-product").value);
+  const grams=selectedProductGrams();if(!p)return;
+  n=calcProduct(p,grams);name=p.name;
+  detail=`${fmt(grams,0)} г`;
+  if(entryQuantityMode==="unit"&&num(p.package_weight_g)>0){
+   detail=`${fmt(num(document.getElementById("entry-amount").value),2)} ${productUnitLabel(p)} · ${fmt(grams,0)} г`;
+  }
+ }else{
+  const r=state.recipes.find(x=>x.id===document.getElementById("entry-recipe").value);
+  const q=num(document.getElementById("entry-amount").value);if(!r)return;
+  const c=calcRecipe(r).perServing;
+  n=Object.fromEntries(["kcal","protein","fat","carbs","fiber","cost"].map(k=>[k,num(c[k])*q]));
+  name=r.name;detail=`${fmt(q,2)} порц.`;
+ }
+ box.innerHTML=`<div class="subtext">${esc(name)} · ${detail}</div><strong>${fmt(n.kcal,0)} ккал</strong><div class="macro-strip"><span>Б ${fmt(n.protein)} г</span><span>Ж ${fmt(n.fat)} г</span><span>У ${fmt(n.carbs)} г</span><span>Кл ${fmt(n.fiber)} г</span>${n.cost!=null?`<span>${fmt(n.cost,2)} BYN</span>`:""}</div>`;
 }
 function saveEntry(type){
  const mealName=document.getElementById("entry-meal").value;let entry;
  if(type==="product"){
-  const p=state.products.find(x=>x.id===document.getElementById("entry-product").value),grams=num(document.getElementById("entry-amount").value);if(!p||grams<=0)return showToast("Укажи корректное количество");
-  const n=calcProduct(p,grams);entry={id:id("e"),type,refId:p.id,name:p.name,meal:mealName,amount:fmt(grams,0)+" г",grams,...n,components:[{productId:p.id,grams}]};
+  const p=state.products.find(x=>x.id===document.getElementById("entry-product").value);
+  const grams=selectedProductGrams();
+  if(!p||grams<=0)return showToast("Укажи корректное количество");
+  const n=calcProduct(p,grams);
+  entry={id:id("e"),type,refId:p.id,name:p.name,meal:mealName,amount:selectedProductAmountLabel(p,grams),grams,...n,components:[{productId:p.id,grams}]};
  }else{
   const r=state.recipes.find(x=>x.id===document.getElementById("entry-recipe").value),q=num(document.getElementById("entry-amount").value);if(!r||q<=0)return showToast("Укажи количество порций");
   const c=calcRecipe(r),n=Object.fromEntries(["kcal","protein","fat","carbs","fiber"].map(k=>[k,c.perServing[k]*q]));
   entry={id:id("e"),type,refId:r.id,name:r.name,meal:mealName,amount:fmt(q,2)+" порц.",servings:q,...n,cost:c.perServing.cost==null?null:c.perServing.cost*q,components:r.ingredients.map(x=>({productId:x.productId,grams:x.grams*q/r.servings}))};
  }
  day()[mode].push(entry);save();closeModal();render();showToast("Добавлено в "+(mode==="plan"?"план":"факт"));
-}
-function openProductForm(product){
- const p=product||{name:"",category:"",brand:"",manufacturer:"",package_weight_g:"",package_price:"",kcal:"",protein:"",fat:"",carbs:"",fiber:"",price:"",image_url:"",product_state:"",notes:""};
- openModal(product?"Изменить продукт":"Новый продукт",`<div class="modal-stack">
-  <div class="field"><label>Название</label><input id="p-name" value="${esc(p.name)}" placeholder="Например, куриное филе"></div>
-  <div class="form-grid">
-   <div class="field"><label>Категория</label><input id="p-category" value="${esc(p.category||"")}" placeholder="Молочные продукты, овощи..."></div>
-   <div class="field"><label>Бренд</label><input id="p-brand" value="${esc(p.brand||"")}" placeholder="Например, Савушкин"></div>
-   <div class="field"><label>Производитель</label><input id="p-manufacturer" value="${esc(p.manufacturer||"")}" placeholder="Название компании"></div>
-   <div class="field"><label>Состояние продукта</label><select id="p-product-state">
-    ${["","Сырой","Готовый","Сухой","Варёный","Запечённый","Жареный","Замороженный"].map(v=>`<option value="${esc(v)}" ${v===(p.product_state||"")?"selected":""}>${v||"Не указано"}</option>`).join("")}
-   </select></div>
-   <div class="field"><label>Вес упаковки, г</label><input id="p-package-weight" type="number" min="0" step="any" value="${p.package_weight_g??""}" placeholder="Например, 180"></div>
-   <div class="field"><label>Цена упаковки, BYN</label><input id="p-package-price" type="number" min="0" step="any" value="${p.package_price??""}" placeholder="Например, 2,20"></div>
-  </div>
-  <div class="field"><label>Фото продукта — URL</label><input id="p-image-url" type="url" value="${esc(p.image_url||"")}" placeholder="https://..."></div>
-  <div class="form-grid">
-   ${[["kcal","Калории, ккал"],["protein","Белки, г"],["fat","Жиры, г"],["carbs","Углеводы, г"],["fiber","Клетчатка, г"]].map(([k,l])=>`<div class="field"><label>${l} на 100 г</label><input id="p-${k}" type="number" min="0" step="any" value="${p[k]??""}"></div>`).join("")}
-   <div class="field"><label>Цена за 100 г, BYN</label><input id="p-price" type="number" min="0" step="any" value="${p.price??""}" placeholder="Или рассчитается по упаковке"></div>
-  </div>
-  <div class="field"><label>Заметки</label><input id="p-notes" value="${esc(p.notes||"")}" placeholder="Жирность, особенности, состав..."></div>
-  <div class="form-note">КБЖУ указывай на 100 г. Если заполнены вес и цена упаковки, стоимость 100 г рассчитается автоматически.</div>
-  <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-product" data-id="${product?.id||""}">Сохранить</button></div>
- </div>`);
-}
-function saveProduct(existingId){
- const name=document.getElementById("p-name").value.trim();if(!name)return showToast("Добавь название продукта");
- const weightValue=document.getElementById("p-package-weight").value;
- const packagePriceValue=document.getElementById("p-package-price").value;
- const packageWeight=weightValue===""?null:num(weightValue);
- const packagePrice=packagePriceValue===""?null:num(packagePriceValue);
- const manualPrice=document.getElementById("p-price").value===""?null:num(document.getElementById("p-price").value);
- const price=packageWeight>0&&packagePrice!==null?packagePrice/packageWeight*100:manualPrice;
- const p={
-  id:existingId||id("p"),name,category:document.getElementById("p-category").value.trim(),
-  brand:document.getElementById("p-brand").value.trim(),manufacturer:document.getElementById("p-manufacturer").value.trim(),
-  package_weight_g:packageWeight,package_price:packagePrice,
-  product_state:document.getElementById("p-product-state").value,
-  image_url:document.getElementById("p-image-url").value.trim(),notes:document.getElementById("p-notes").value.trim(),
-  _source:"local",kcal:num(document.getElementById("p-kcal").value),protein:num(document.getElementById("p-protein").value),
-  fat:num(document.getElementById("p-fat").value),carbs:num(document.getElementById("p-carbs").value),
-  fiber:num(document.getElementById("p-fiber").value),price,price_100g:price
- };
- const idx=state.products.findIndex(x=>x.id===existingId);if(idx>=0)state.products[idx]=p;else state.products.push(p);
- save();closeModal();render();showToast(idx>=0?"Продукт обновлён":"Продукт добавлен");
 }
 function createRecipeForm(recipe){
  modalDraft={name:recipe?.name||"",servings:recipe?.servings||1,ingredients:recipe?recipe.ingredients.map(x=>({...x})): [{productId:state.products[0]?.id||"",grams:100}],editId:recipe?.id||null};
@@ -582,10 +685,9 @@ function handleAction(action,el){
  case "save-entry":saveEntry(el.dataset.type);break;
  case "close-modal":closeModal();break;
  case "backdrop":if(el===document.querySelector(".modal-backdrop"))closeModal();break;
- case "new-product":openProductForm();break;
  case "sync-products":syncProductsFromSheets(true);break;
- case "edit-product":openProductForm(state.products.find(p=>p.id===idv));break;
- case "save-product":saveProduct(el.dataset.id||null);break;
+ case "product-details":openProductDetails(state.products.find(p=>p.id===idv));break;
+ case "quantity-mode":entryQuantityMode=el.dataset.mode;updateEntryQuantityUI(true);updateEntryPreview();break;
  case "add-ingredient":collectDraftFromDOM();modalDraft.ingredients.push({productId:state.products[0]?.id||"",grams:100});renderRecipeForm();break;
  case "remove-ingredient":collectDraftFromDOM();modalDraft.ingredients.splice(Number(el.dataset.index),1);if(!modalDraft.ingredients.length)modalDraft.ingredients.push({productId:state.products[0]?.id||"",grams:100});renderRecipeForm();break;
  case "save-recipe":collectDraftFromDOM();saveRecipe();break;
