@@ -91,6 +91,18 @@ h3{font-size:15px;margin:0;font-weight:700}
 .water-total{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
 .water-total strong{font-size:21px;letter-spacing:-.5px}
 .water-total span{font-size:11px;color:var(--muted);margin-top:3px}
+.water-hero{display:grid;grid-template-columns:156px 1fr;gap:16px;align-items:center;margin-top:10px;margin-bottom:14px;padding:16px;border-radius:20px;background:linear-gradient(180deg,#f8fbff 0%,#eef6ff 100%);border:1px solid #e3edf9}
+.water-graphic{position:relative;width:156px;height:132px;border-radius:24px;background:linear-gradient(180deg,#ffffff 0%,#f3f8ff 100%);box-shadow:inset 0 0 0 1px rgba(145,177,213,.24)}
+.water-ring{position:absolute;left:14px;top:14px;width:96px;height:96px;border-radius:50%;background:conic-gradient(#7ec6ff var(--ring,0%), #dfeaf6 0);display:grid;place-items:center;box-shadow:0 10px 24px rgba(126,198,255,.16)}
+.water-ring::before{content:"";width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#ffffff 0%,#f7fbff 100%);box-shadow:inset 0 0 0 1px rgba(145,177,213,.18)}
+.water-ring-core{position:absolute;left:14px;top:14px;width:96px;height:96px;display:grid;place-items:center;z-index:1;font-size:26px}
+.water-badge{position:absolute;right:14px;top:16px;width:36px;height:36px;border-radius:14px;background:rgba(126,198,255,.18);display:grid;place-items:center;color:#3590d8;font-size:18px}
+.water-small{position:absolute;right:14px;bottom:14px;left:100px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(29,69,106,.07)}
+.water-small strong{display:block;font-size:16px;letter-spacing:-.3px}
+.water-small span{font-size:11px;color:#6f8091}
+.water-summary{display:flex;flex-direction:column;gap:8px}
+.water-status{display:flex;align-items:center;gap:8px;font-size:13px;color:#5c7083}
+.water-status-dot{width:8px;height:8px;border-radius:99px;background:#7ec6ff;box-shadow:0 0 0 6px rgba(126,198,255,.15)}
 .water-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
 .water-quick .mini-btn{padding:9px 12px;background:#edf6e2;color:#547d35}
 .water-custom-row{display:flex;gap:8px;align-items:center;margin-top:10px}
@@ -166,6 +178,8 @@ h3{font-size:15px;margin:0;font-weight:700}
 .hidden{display:none!important}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#20252b;color:#fff;padding:11px 16px;border-radius:13px;font-size:13px;z-index:40;box-shadow:var(--shadow)}
 .mobile-nav{display:none}
+.today-actions{display:flex;gap:9px;flex-wrap:wrap}
+.today-actions .primary-btn,.today-actions .soft-btn{white-space:nowrap}
 @media(max-width:850px){
  .app{padding:20px 17px 100px}.summary-grid{grid-template-columns:1fr 1fr}.protein-card{grid-column:1/-1;min-height:190px}.meals{grid-template-columns:1fr}
 }
@@ -174,11 +188,16 @@ h3{font-size:15px;margin:0;font-weight:700}
  .nav{display:none}.page-head{align-items:flex-start;flex-direction:column}h1{font-size:29px}
  .summary-grid{gap:9px}.card{padding:17px;border-radius:19px}.protein-card{min-height:180px}.metric-card{min-height:145px}
  .metric-value{font-size:23px}.date-control{width:100%}.date-control input{flex:1}
+ .section-row{align-items:flex-start;flex-direction:column}.mode-switch{width:100%}.mode-switch button{flex:1}
+ .today-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.today-actions .soft-btn,.today-actions .primary-btn{justify-content:center;padding:12px 10px;font-size:13px}.today-actions button:last-child{grid-column:1/-1}
+ .meals{gap:10px}.meal-card{padding:15px}.meal-title{align-items:flex-start;gap:8px}.meal-total{font-size:11px}
+ .entry{display:grid;grid-template-columns:54px minmax(0,1fr) auto auto;align-items:center;gap:10px}.entry-main{min-width:0}.entry-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}.entry-meta{font-size:12px}.entry-kcal{font-size:12px;min-width:42px}.entry-actions{flex-direction:column;margin-left:0}
+ .water-hero{grid-template-columns:1fr;gap:12px}.water-graphic{width:100%;height:118px}.water-ring,.water-ring-core{width:82px;height:82px}.water-ring{left:12px;top:18px}.water-ring::before{width:62px;height:62px}.water-small{left:auto;right:12px;bottom:12px;min-width:112px}.water-custom-row{flex-direction:column;align-items:stretch}.water-custom-row input{width:100%;max-width:none}
  .form-grid{grid-template-columns:1fr 1fr}.recipe-ingredient{grid-template-columns:minmax(0,1fr) 85px 32px}
  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));justify-content:space-around}
  .mobile-nav button{border:0;background:transparent;color:#818993;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px}
  .mobile-nav button.active{color:#4e7c2d;font-weight:750}.mobile-nav b{font-size:19px;font-weight:500}
- .entry-actions{flex-direction:column}.page-head .quick-actions{width:100%}.page-head .quick-actions button{flex:1}
+ .page-head .quick-actions{width:100%}.page-head .quick-actions button{flex:1}
 }
 
 /* Product details and package / piece quantity selector */
@@ -401,7 +420,9 @@ function renderToday(){
  const entries=day()[mode],tot=sumEntries(entries),g=state.goals;
  const proteinPct=progress(tot.protein,g.protein),fiberPct=progress(tot.fiber,g.fiber),calPct=progress(tot.kcal,g.calories);
  const waterEntries=day().water||[],waterTotal=waterEntries.reduce((sum,item)=>sum+num(item.amount_ml),0),waterGoal=num(g.water),waterPct=progress(waterTotal,waterGoal);
- const meals=["Завтрак","Обед","Ужин","Перекус"],icons={"Завтрак":"☀","Обед":"◉","Ужин":"☾","Перекус":"✳"};
+ const allMeals=["Завтрак","Обед","Ужин","Перекус"],icons={"Завтрак":"☀","Обед":"◉","Ужин":"☾","Перекус":"✳"};
+ const meals=mode==="fact" ? allMeals.filter(mealName=>entries.some(e=>e.meal===mealName)) : allMeals;
+ const visibleMeals=meals.length?meals:allMeals;
  return `
  <div class="page-head">
   <div><div class="eyebrow">ТВОЙ ДЕНЬ</div><h1>Мой рацион</h1><div class="subtext">${niceDate(selectedDate)}</div></div>
@@ -428,12 +449,12 @@ function renderToday(){
    <div><h2>Питание</h2><div class="subtext" style="margin-top:3px">${mode==="plan"?"Что планируешь съесть":"Что фактически съела"}</div></div>
    <div class="mode-switch"><button data-action="mode" data-mode="plan" class="${mode==="plan"?"active":""}">План</button><button data-action="mode" data-mode="fact" class="${mode==="fact"?"active":""}">Факт${day().fact.length?` · ${day().fact.length}`:""}</button></div>
   </div>
-  <div class="quick-actions" style="margin-bottom:14px">
+  <div class="today-actions" style="margin-bottom:14px">
    <button class="primary-btn" data-action="add-entry" data-type="product">＋ Добавить продукт</button>
    <button class="soft-btn" data-action="add-entry" data-type="recipe">＋ Добавить рецепт</button>
    <button class="soft-btn" data-action="create-recipe">Создать рецепт</button>
   </div>
-  <div class="meals">${meals.map(mealName=>{
+  <div class="meals">${visibleMeals.map(mealName=>{
    const list=entries.filter(e=>e.meal===mealName),total=sumEntries(list);
    return `<div class="card meal-card"><div class="meal-title"><div class="meal-label"><span class="meal-emoji">${icons[mealName]}</span><div><h3>${mealName}</h3><div class="subtext">${list.length} поз.</div></div></div><div class="meal-total">${fmt(total.kcal,0)} ккал</div></div>
     ${list.length?list.map(e=>`<div class="entry">${entryPhotoMarkup(e)}<div class="entry-main"><div class="entry-name">${esc(e.name)}</div><div class="entry-meta">${esc(e.amount)} · Б ${fmt(e.protein)} г</div></div><div class="entry-kcal">${fmt(e.kcal,0)}<small>ккал</small></div><div class="entry-actions">${mode==="plan"?`<button class="mini-btn green" data-action="to-fact" data-id="${e.id}" title="Отметить съеденным">✓</button>`:""}<button class="mini-btn" data-action="delete-entry" data-id="${e.id}" title="Удалить">×</button></div></div>`).join(""):`<div class="empty">Пока пусто</div>`}
@@ -443,7 +464,18 @@ function renderToday(){
  </section>
  <section class="card panel water-card">
   <div class="section-row" style="margin-bottom:8px"><div><h2>Вода</h2><div class="subtext" style="margin-top:3px">Выпито за ${niceDate(selectedDate)}</div></div><div class="water-total"><strong>${fmt(waterTotal,0)} мл</strong>${waterGoal?`<span>из ${fmt(waterGoal,0)} мл</span>`:""}</div></div>
-  ${waterGoal?`<div class="progress"><span style="width:${waterPct}%"></span></div><div class="subtext">${waterTotal>=waterGoal?"Дневная цель достигнута":`Осталось ${fmt(Math.max(0,waterGoal-waterTotal),0)} мл`}</div>`:`<div class="subtext">Цель не задана — при желании её можно указать в настройках.</div>`}
+  <div class="water-hero">
+   <div class="water-graphic" style="--ring:${Math.min(100,waterPct)}%">
+    <div class="water-ring"></div>
+    <div class="water-ring-core">💧</div>
+    <div class="water-badge">≈</div>
+    <div class="water-small"><strong>${waterGoal?`${Math.round(waterPct)}%`:'—'}</strong><span>${waterGoal?`прогресс к цели`:'цель не задана'}</span></div>
+   </div>
+   <div class="water-summary">
+    ${waterGoal?`<div class="progress"><span style="width:${waterPct}%"></span></div><div class="subtext">${waterTotal>=waterGoal?"Дневная цель достигнута":`Осталось ${fmt(Math.max(0,waterGoal-waterTotal),0)} мл`}</div>`:`<div class="subtext">Цель не задана — при желании её можно указать в настройках.</div>`}
+    <div class="water-status"><span class="water-status-dot"></span><span>${waterEntries.length?`Стаканов / записей сегодня: ${waterEntries.length}`:'Сегодня ещё нет записей по воде'}</span></div>
+   </div>
+  </div>
   <div class="water-quick"><button class="mini-btn" data-action="add-water" data-ml="150">+150 мл</button><button class="mini-btn" data-action="add-water" data-ml="250">+250 мл</button><button class="mini-btn" data-action="add-water" data-ml="350">+350 мл</button><button class="mini-btn" data-action="add-water" data-ml="500">+500 мл</button></div>
   <div class="water-custom-row"><input id="water-custom-amount" type="number" min="1" max="5000" placeholder="Другой объём, мл"><button class="soft-btn" data-action="add-water-custom">Добавить</button></div>
   ${waterEntries.length?`<div class="water-log">${waterEntries.slice().sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))).map(item=>`<div class="water-log-item"><span>${fmt(item.amount_ml,0)} мл · ${esc(item.time||"")}</span><button data-action="delete-water" data-id="${esc(item.id)}" title="Удалить запись">×</button></div>`).join("")}</div>`:`<div class="empty" style="padding-bottom:0">Пока нет записей. Добавь первый стакан воды.</div>`}
