@@ -167,7 +167,7 @@ h3{font-size:15px;margin:0;font-weight:700}
     <button data-page="stats">Статистика</button>
   </nav>
   <main id="main"></main>
-  <div class="footer-note">Данные сохраняются в этом браузере · Google Sheets можно подключить следующим этапом</div>
+  <div class="footer-note">Каталог продуктов синхронизируется с Google Sheets · дневник и рецепты сохраняются в этом браузере</div>
 </div>
 <nav class="mobile-nav" id="mobile-nav">
   <button data-page="today" class="active"><b>⌂</b>Сегодня</button>
@@ -180,6 +180,10 @@ h3{font-size:15px;margin:0;font-weight:700}
 <div id="toast" class="toast hidden"></div>
 <script>
 const KEY = "ration-app-v1";
+const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbwKRiVKGKmXQhvYPO99Yv9Bp4-72XTd8kGGWG0xjb4rAGREJlm3P_uGQ6ZVoDaxD9JA/exec";
+let sheetsStatus = "Подключаем Google Sheets…";
+let sheetsLastSync = null;
+let sheetsRequestId = 0;
 const seedProducts = [
  {id:"p_cottage",name:"Творог 5%",category:"Молочные продукты",kcal:121,protein:17,fat:5,carbs:1.8,fiber:0,price:null},
  {id:"p_yogurt",name:"Греческий йогурт",category:"Молочные продукты",kcal:73,protein:10,fat:2,carbs:3.6,fiber:0,price:null},
@@ -207,6 +211,72 @@ function loadState(){
  return structuredClone(defaultState);
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+
+// Google Sheets -> сайт. Используем JSONP, чтобы не упираться в CORS браузера.
+function syncProductsFromSheets(showMessage=true){
+ const requestId=++sheetsRequestId;
+ sheetsStatus="Загружаем каталог из Google Sheets…";
+ if(page==="products")render();
+ const oldScript=document.getElementById("sheets-jsonp");
+ if(oldScript)oldScript.remove();
+ const callbackName="receiveNutritionProducts";
+ let callbackReceived=false;
+ window[callbackName]=function(payload){
+  if(requestId!==sheetsRequestId)return;
+  callbackReceived=true;
+  try{
+   if(!payload||!Array.isArray(payload.products))throw new Error(payload?.error||"Ответ таблицы не содержит список products");
+   const remoteProducts=payload.products.filter(x=>x&&String(x.name||"").trim()).map(x=>({
+    id:String(x.id||id("sheet")),name:String(x.name).trim(),category:String(x.category||""),
+    kcal:num(x.kcal),protein:num(x.protein),fat:num(x.fat),carbs:num(x.carbs),fiber:num(x.fiber),
+    price:x.price===null||x.price===""||x.price===undefined?null:num(x.price),_source:"sheets"
+   }));
+   // Не затираем продукты, добавленные вручную в приложении. Демонстрационные
+   // примеры заменяются реальным каталогом из таблицы.
+   const localProducts=state.products.filter(x=>x._source!=="sheets"&&!seedProducts.some(seed=>seed.id===x.id));
+   const remoteIds=new Set(remoteProducts.map(x=>x.id));
+   const remoteByName=new Map(remoteProducts.map(x=>[x.name.trim().toLowerCase(),x.id]));
+   const legacyIdMap=new Map();
+   seedProducts.forEach(seed=>{const newId=remoteByName.get(seed.name.trim().toLowerCase());if(newId)legacyIdMap.set(seed.id,newId)});
+   const remap=(oldId)=>legacyIdMap.get(oldId)||oldId;
+   state.recipes.forEach(recipe=>recipe.ingredients.forEach(ingredient=>ingredient.productId=remap(ingredient.productId)));
+   Object.values(state.days).forEach(dayData=>[...(dayData.plan||[]),...(dayData.fact||[])].forEach(entry=>(entry.components||[]).forEach(component=>component.productId=remap(component.productId))));
+   const referencedIds=new Set();
+   state.recipes.forEach(recipe=>recipe.ingredients.forEach(ingredient=>referencedIds.add(ingredient.productId)));
+   Object.values(state.days).forEach(dayData=>[...(dayData.plan||[]),...(dayData.fact||[])].forEach(entry=>(entry.components||[]).forEach(component=>referencedIds.add(component.productId))));
+   const retainedLegacy=state.products.filter(x=>seedProducts.some(seed=>seed.id===x.id)&&referencedIds.has(x.id)&&!legacyIdMap.has(x.id)).map(x=>({...x,_source:"local"}));
+   state.products=[...remoteProducts,...localProducts.filter(x=>!remoteIds.has(x.id)),...retainedLegacy.filter(x=>!remoteIds.has(x.id))];
+   sheetsStatus=`Подключено · ${remoteProducts.length} продуктов`;
+   sheetsLastSync=new Date();
+   save();
+   if(page==="products")render();
+   if(showMessage)showToast(`Каталог обновлён: ${remoteProducts.length} продуктов`);
+  }catch(error){
+   sheetsStatus="Ошибка данных Google Sheets";
+   if(page==="products")render();
+   if(showMessage)showToast(error.message||"Не удалось прочитать таблицу");
+  }
+  const script=document.getElementById("sheets-jsonp");if(script)script.remove();
+ };
+ const script=document.createElement("script");
+ script.id="sheets-jsonp";
+ script.onerror=()=>{
+  if(requestId!==sheetsRequestId)return;
+  sheetsStatus="Нет соединения · показана сохранённая база";
+  if(page==="products")render();
+  if(showMessage)showToast("Не удалось подключиться к Google Sheets. Проверь доступ и развёртывание.");
+  script.remove();
+ };
+ script.onload=()=>{
+  if(requestId!==sheetsRequestId||callbackReceived)return;
+  sheetsStatus="Ответ таблицы не распознан · проверь Code.gs";
+  if(page==="products")render();
+  if(showMessage)showToast("Таблица ответила, но формат данных не распознан. Проверь Apps Script.");
+  script.remove();
+ };
+ script.src=`${SHEETS_API_URL}?callback=${callbackName}&_ts=${Date.now()}`;
+ document.head.appendChild(script);
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function fmt(v,d=1){return num(v).toLocaleString("ru-RU",{maximumFractionDigits:d})}
@@ -280,12 +350,13 @@ function renderToday(){
  </section>`;
 }
 function renderProducts(){
- return `<div class="page-head"><div><div class="eyebrow">ТВОЯ БАЗА</div><h1>Продукты</h1><div class="subtext">Пищевая ценность указывается на 100 г продукта</div></div><div class="quick-actions"><button class="primary-btn" data-action="new-product">＋ Добавить продукт</button></div></div>
- <div class="card"><div class="section-row"><div><h2>Мои продукты</h2><div class="subtext" style="margin-top:3px">${state.products.length} позиций в базе</div></div><input id="product-search" placeholder="Поиск..." style="max-width:190px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"></div>
+ const lastSync=sheetsLastSync?` · обновлено ${sheetsLastSync.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}`:"";
+ return `<div class="page-head"><div><div class="eyebrow">ТВОЯ БАЗА</div><h1>Продукты</h1><div class="subtext">Google Sheets: ${esc(sheetsStatus)}${lastSync}</div></div><div class="quick-actions"><button class="soft-btn" data-action="sync-products">↻ Обновить из таблицы</button><button class="primary-btn" data-action="new-product">＋ Добавить вручную</button></div></div>
+ <div class="card"><div class="section-row"><div><h2>Каталог продуктов</h2><div class="subtext" style="margin-top:3px">${state.products.length} позиций · пищевая ценность на 100 г</div></div><input id="product-search" placeholder="Поиск..." style="max-width:190px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"></div>
  <div class="list" id="product-list">${productRows(state.products)}</div></div>
- <div class="form-note" style="margin-top:12px">Демонстрационные значения можно редактировать. Для точного расчёта внеси данные с упаковки конкретного продукта.</div>`;
+ <div class="form-note" style="margin-top:12px">Основной каталог загружается из Google Sheets. Добавленные вручную продукты сохраняются только в этом браузере. Чтобы изменить продукт из таблицы, редактируй его в Google Sheets и нажми «Обновить из таблицы».</div>`;
 }
-function productRows(items){return items.map(p=>`<div class="list-row" data-search="${esc((p.name+" "+(p.category||"")).toLowerCase())}"><div class="entry-icon">◌</div><div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">${esc(p.category||"Без категории")} · ${fmt(p.kcal,0)} ккал · Б ${fmt(p.protein)} · Ж ${fmt(p.fat)} · У ${fmt(p.carbs)} · Кл ${fmt(p.fiber)}</div></div><span class="pill">${p.price==null?"Без цены":fmt(p.price,2)+" BYN/100 г"}</span><button class="mini-btn" data-action="edit-product" data-id="${p.id}">Изменить</button></div>`).join("")||`<div class="empty">Продуктов пока нет. Добавь первый продукт.</div>`}
+function productRows(items){return items.map(p=>`<div class="list-row" data-search="${esc((p.name+" "+(p.category||"")).toLowerCase())}"><div class="entry-icon">◌</div><div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">${esc(p.category||"Без категории")} · ${fmt(p.kcal,0)} ккал · Б ${fmt(p.protein)} · Ж ${fmt(p.fat)} · У ${fmt(p.carbs)} · Кл ${fmt(p.fiber)}</div></div><span class="pill">${p.price==null?"Без цены":fmt(p.price,2)+" BYN/100 г"}</span>${p._source==="sheets"?`<span class="pill green">Google Sheets</span>`:`<button class="mini-btn" data-action="edit-product" data-id="${p.id}">Изменить</button>`}</div>`).join("")||`<div class="empty">Продуктов пока нет. Добавь их в Google Sheets или вручную.</div>`}
 function renderRecipes(){
  return `<div class="page-head"><div><div class="eyebrow">СОБСТВЕННЫЕ БЛЮДА</div><h1>Рецепты</h1><div class="subtext">Собирай блюда из продуктов — КБЖУ и стоимость рассчитаются автоматически</div></div><button class="primary-btn" data-action="create-recipe">＋ Создать рецепт</button></div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${state.recipes.map(r=>{const c=calcRecipe(r).perServing;return `<div class="card"><div class="section-row"><div class="entry-icon">▤</div><span class="pill">${r.servings} порц.</span></div><h3>${esc(r.name)}</h3><div class="subtext" style="margin:5px 0 14px">${r.ingredients.length} ингредиентов · ${fmt(calcRecipe(r).totalGrams,0)} г всего</div><div style="font-size:22px;font-weight:750">${fmt(c.kcal,0)} <span class="subtext">ккал / порция</span></div><div class="macro-strip" style="margin:9px 0 15px"><span>Б ${fmt(c.protein)} г</span><span>Ж ${fmt(c.fat)} г</span><span>У ${fmt(c.carbs)} г</span><span>Кл ${fmt(c.fiber)} г</span></div><div class="section-row" style="margin:0"><button class="mini-btn green" data-action="add-recipe-to-day" data-id="${r.id}">＋ В рацион</button><button class="mini-btn" data-action="edit-recipe" data-id="${r.id}">Изменить</button><button class="mini-btn" data-action="delete-recipe" data-id="${r.id}">Удалить</button></div></div>`}).join("")||`<div class="card empty" style="grid-column:1/-1;padding:40px">Пока нет сохранённых рецептов.<br>Создай первый — добавь ингредиенты и количество порций.</div>`}</div>`;
@@ -368,7 +439,7 @@ function openProductForm(product){
 }
 function saveProduct(existingId){
  const name=document.getElementById("p-name").value.trim();if(!name)return showToast("Добавь название продукта");
- const p={id:existingId||id("p"),name,category:document.getElementById("p-category").value.trim(),kcal:num(document.getElementById("p-kcal").value),protein:num(document.getElementById("p-protein").value),fat:num(document.getElementById("p-fat").value),carbs:num(document.getElementById("p-carbs").value),fiber:num(document.getElementById("p-fiber").value),price:document.getElementById("p-price").value===""?null:num(document.getElementById("p-price").value)};
+ const p={id:existingId||id("p"),name,category:document.getElementById("p-category").value.trim(),_source:"local",kcal:num(document.getElementById("p-kcal").value),protein:num(document.getElementById("p-protein").value),fat:num(document.getElementById("p-fat").value),carbs:num(document.getElementById("p-carbs").value),fiber:num(document.getElementById("p-fiber").value),price:document.getElementById("p-price").value===""?null:num(document.getElementById("p-price").value)};
  const idx=state.products.findIndex(x=>x.id===existingId);if(idx>=0)state.products[idx]=p;else state.products.push(p);
  save();closeModal();render();showToast(idx>=0?"Продукт обновлён":"Продукт добавлен");
 }
@@ -434,6 +505,7 @@ function handleAction(action,el){
  case "close-modal":closeModal();break;
  case "backdrop":if(el===document.querySelector(".modal-backdrop"))closeModal();break;
  case "new-product":openProductForm();break;
+ case "sync-products":syncProductsFromSheets(true);break;
  case "edit-product":openProductForm(state.products.find(p=>p.id===idv));break;
  case "save-product":saveProduct(el.dataset.id||null);break;
  case "add-ingredient":collectDraftFromDOM();modalDraft.ingredients.push({productId:state.products[0]?.id||"",grams:100});renderRecipeForm();break;
@@ -475,6 +547,7 @@ document.addEventListener("input",e=>{
  if(e.target.id==="product-search"){const q=e.target.value.toLowerCase();document.querySelectorAll("#product-list .list-row").forEach(row=>row.style.display=row.dataset.search.includes(q)?"":"none")}
 });
 render();
+syncProductsFromSheets(false);
 </script>
 </body>
 </html>
