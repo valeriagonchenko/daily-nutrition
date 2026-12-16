@@ -77,12 +77,27 @@ h3{font-size:15px;margin:0;font-weight:700}
 .entry{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #f0f1f2}
 .entry:first-of-type{border-top:0}
 .entry-icon{width:35px;height:35px;border-radius:11px;background:#f3f6ef;display:grid;place-items:center;flex:none}
+.entry-photo{width:58px;height:58px;flex:none;border-radius:14px;background:#f3f6f2;display:grid;place-items:center;overflow:hidden;position:relative;color:#9aa39a;font-size:22px}
+.entry-photo img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
+.entry-photo-fallback{position:absolute;inset:0;display:grid;place-items:center}
+.entry-photo.image-loaded .entry-photo-fallback{display:none}
+.entry-photo.image-fallback img{display:none}
 .entry-main{min-width:0;flex:1}
 .entry-name{font-size:13px;font-weight:670;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entry-meta{font-size:11px;color:var(--muted);margin-top:2px}
 .entry-kcal{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
 .entry-kcal small{display:block;color:var(--muted);font-size:10px;font-weight:500}
 .entry-actions{display:flex;gap:5px;margin-left:4px}
+.water-total{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.water-total strong{font-size:21px;letter-spacing:-.5px}
+.water-total span{font-size:11px;color:var(--muted);margin-top:3px}
+.water-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.water-quick .mini-btn{padding:9px 12px;background:#edf6e2;color:#547d35}
+.water-custom-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.water-custom-row input{width:150px;max-width:55%;border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:#fff;outline:none}
+.water-log{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.water-log-item{display:flex;align-items:center;gap:7px;background:#f3f5f2;border-radius:10px;padding:6px 8px;font-size:12px;color:#566052}
+.water-log-item button{border:0;background:transparent;color:#879087;font-size:14px;padding:0 2px}
 .mini-btn{border:0;background:#f2f4f5;border-radius:9px;padding:6px 8px;color:#626b75;font-size:11px;font-weight:650}
 .mini-btn.green{background:#edf6e2;color:#547d35}
 .empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:13px}
@@ -112,6 +127,8 @@ h3{font-size:15px;margin:0;font-weight:700}
 @media(max-width:600px){
  .product-row{align-items:flex-start;gap:10px}
  .product-photo{width:58px;height:58px}
+ .entry-photo{width:54px;height:54px}
+ .water-custom-row input{flex:1;max-width:none}
  .product-side{align-items:flex-end}
  .product-side .pill{font-size:10px;padding:4px 7px}
 }
@@ -245,7 +262,7 @@ const seedProducts = [
 ];
 const defaultState = {
  products:seedProducts, recipes:[], days:{}, weights:[],
- goals:{protein:120,fiber:25,calories:null}, shoppingChecked:{}
+ goals:{protein:120,fiber:25,calories:null,water:null}, shoppingChecked:{}
 };
 let state = loadState();
 let page = "today";
@@ -354,10 +371,17 @@ function productUnitLabel(p){return productUnitType(p)==="шт."?"шт.":"уп."
 function productUnitWord(p){return productUnitType(p)==="шт."?"штуки":"упаковки"}
 function productUnitSingular(p){return productUnitType(p)==="шт."?"штука":"упаковка"}
 function id(prefix="id"){return prefix+"_"+Math.random().toString(36).slice(2,10)}
-function day(date=selectedDate){if(!state.days[date])state.days[date]={plan:[],fact:[]};return state.days[date]}
+function day(date=selectedDate){if(!state.days[date])state.days[date]={plan:[],fact:[],water:[]};if(!Array.isArray(state.days[date].plan))state.days[date].plan=[];if(!Array.isArray(state.days[date].fact))state.days[date].fact=[];if(!Array.isArray(state.days[date].water))state.days[date].water=[];return state.days[date]}
 function calcProduct(p,grams){const m=num(grams)/100;return {kcal:p.kcal*m,protein:p.protein*m,fat:p.fat*m,carbs:p.carbs*m,fiber:p.fiber*m,cost:p.price==null?null:num(p.price)*m}}
 function calcRecipe(r){const total={kcal:0,protein:0,fat:0,carbs:0,fiber:0,cost:0,costKnown:true};for(const ing of r.ingredients){const p=state.products.find(x=>x.id===ing.productId);if(!p)continue;const n=calcProduct(p,ing.grams);["kcal","protein","fat","carbs","fiber"].forEach(k=>total[k]+=n[k]);if(n.cost==null)total.costKnown=false;else total.cost+=n.cost}const servings=Math.max(1,num(r.servings)||1);return {...total,perServing:{kcal:total.kcal/servings,protein:total.protein/servings,fat:total.fat/servings,carbs:total.carbs/servings,fiber:total.fiber/servings,cost:total.costKnown?total.cost/servings:null},totalGrams:r.ingredients.reduce((a,x)=>a+num(x.grams),0)}}
-function sumEntries(entries){return entries.reduce((a,e)=>{["kcal","protein","fat","carbs","fiber"].forEach(k=>a[k]+=num(e[k]));if(e.cost==null)a.costKnown=false;else a.cost+=num(e.cost);return a},{kcal:0,protein:0,fat:0,carbs:0,fiber:0,cost:0,costKnown:true})}
+function sumEntries(entries){return entries.reduce((a,e)=>{"kcal protein fat carbs fiber".split(" ").forEach(k=>a[k]+=num(e[k]));if(e.cost==null)a.costKnown=false;else a.cost+=num(e.cost);return a},{kcal:0,protein:0,fat:0,carbs:0,fiber:0,cost:0,costKnown:true})}
+function entryPhotoMarkup(entry){
+ if(entry.type==="recipe")return `<div class="entry-photo"><span class="entry-photo-fallback">▤</span></div>`;
+ const productId=(entry.components||[]).map(c=>c.productId).find(Boolean)||entry.refId;
+ const product=state.products.find(p=>p.id===productId);
+ const photo=String(product?.image_url||"").trim();
+ return `<div class="entry-photo">${photo?`<img src="${esc(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.add('image-loaded')" onerror="this.parentElement.classList.add('image-fallback')">`:""}<span class="entry-photo-fallback">◌</span></div>`;
+}
 function weekDates(date){const d=new Date(date+"T12:00:00");const dayN=(d.getDay()+6)%7;d.setDate(d.getDate()-dayN);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`})}
 function niceDate(date){return new Date(date+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})}
 function shortDay(date){return new Date(date+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"short"})}
@@ -376,6 +400,7 @@ function render(){
 function renderToday(){
  const entries=day()[mode],tot=sumEntries(entries),g=state.goals;
  const proteinPct=progress(tot.protein,g.protein),fiberPct=progress(tot.fiber,g.fiber),calPct=progress(tot.kcal,g.calories);
+ const waterEntries=day().water||[],waterTotal=waterEntries.reduce((sum,item)=>sum+num(item.amount_ml),0),waterGoal=num(g.water),waterPct=progress(waterTotal,waterGoal);
  const meals=["Завтрак","Обед","Ужин","Перекус"],icons={"Завтрак":"☀","Обед":"◉","Ужин":"☾","Перекус":"✳"};
  return `
  <div class="page-head">
@@ -411,10 +436,17 @@ function renderToday(){
   <div class="meals">${meals.map(mealName=>{
    const list=entries.filter(e=>e.meal===mealName),total=sumEntries(list);
    return `<div class="card meal-card"><div class="meal-title"><div class="meal-label"><span class="meal-emoji">${icons[mealName]}</span><div><h3>${mealName}</h3><div class="subtext">${list.length} поз.</div></div></div><div class="meal-total">${fmt(total.kcal,0)} ккал</div></div>
-    ${list.length?list.map(e=>`<div class="entry"><div class="entry-icon">${e.type==="recipe"?"▤":"◌"}</div><div class="entry-main"><div class="entry-name">${esc(e.name)}</div><div class="entry-meta">${esc(e.amount)} · Б ${fmt(e.protein)} г</div></div><div class="entry-kcal">${fmt(e.kcal,0)}<small>ккал</small></div><div class="entry-actions">${mode==="plan"?`<button class="mini-btn green" data-action="to-fact" data-id="${e.id}" title="Отметить съеденным">✓</button>`:""}<button class="mini-btn" data-action="delete-entry" data-id="${e.id}" title="Удалить">×</button></div></div>`).join(""):`<div class="empty">Пока пусто</div>`}
+    ${list.length?list.map(e=>`<div class="entry">${entryPhotoMarkup(e)}<div class="entry-main"><div class="entry-name">${esc(e.name)}</div><div class="entry-meta">${esc(e.amount)} · Б ${fmt(e.protein)} г</div></div><div class="entry-kcal">${fmt(e.kcal,0)}<small>ккал</small></div><div class="entry-actions">${mode==="plan"?`<button class="mini-btn green" data-action="to-fact" data-id="${e.id}" title="Отметить съеденным">✓</button>`:""}<button class="mini-btn" data-action="delete-entry" data-id="${e.id}" title="Удалить">×</button></div></div>`).join(""):`<div class="empty">Пока пусто</div>`}
     <button class="mini-btn" style="width:100%;margin-top:8px;padding:9px" data-action="add-entry" data-type="product" data-meal="${mealName}">＋ Добавить в ${mealName.toLowerCase()}</button>
    </div>`;
   }).join("")}</div>
+ </section>
+ <section class="card panel water-card">
+  <div class="section-row" style="margin-bottom:8px"><div><h2>Вода</h2><div class="subtext" style="margin-top:3px">Выпито за ${niceDate(selectedDate)}</div></div><div class="water-total"><strong>${fmt(waterTotal,0)} мл</strong>${waterGoal?`<span>из ${fmt(waterGoal,0)} мл</span>`:""}</div></div>
+  ${waterGoal?`<div class="progress"><span style="width:${waterPct}%"></span></div><div class="subtext">${waterTotal>=waterGoal?"Дневная цель достигнута":`Осталось ${fmt(Math.max(0,waterGoal-waterTotal),0)} мл`}</div>`:`<div class="subtext">Цель не задана — при желании её можно указать в настройках.</div>`}
+  <div class="water-quick"><button class="mini-btn" data-action="add-water" data-ml="150">+150 мл</button><button class="mini-btn" data-action="add-water" data-ml="250">+250 мл</button><button class="mini-btn" data-action="add-water" data-ml="350">+350 мл</button><button class="mini-btn" data-action="add-water" data-ml="500">+500 мл</button></div>
+  <div class="water-custom-row"><input id="water-custom-amount" type="number" min="1" max="5000" placeholder="Другой объём, мл"><button class="soft-btn" data-action="add-water-custom">Добавить</button></div>
+  ${waterEntries.length?`<div class="water-log">${waterEntries.slice().sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))).map(item=>`<div class="water-log-item"><span>${fmt(item.amount_ml,0)} мл · ${esc(item.time||"")}</span><button data-action="delete-water" data-id="${esc(item.id)}" title="Удалить запись">×</button></div>`).join("")}</div>`:`<div class="empty" style="padding-bottom:0">Пока нет записей. Добавь первый стакан воды.</div>`}
  </section>
  <section class="card panel">
   <div class="section-row" style="margin-bottom:12px"><div><h2>Итого за день</h2><div class="subtext" style="margin-top:3px">${mode==="plan"?"По плану":"По факту"}</div></div><strong style="font-size:21px">${fmt(tot.kcal,0)} ккал</strong></div>
@@ -664,18 +696,20 @@ function openSettings(){
  openModal("Настройки целей",`<div class="modal-stack"><div class="form-grid">
  <div class="field"><label>Белок, г / день</label><input id="goal-protein" type="number" min="1" value="${state.goals.protein}"></div>
  <div class="field"><label>Клетчатка, г / день</label><input id="goal-fiber" type="number" min="1" value="${state.goals.fiber}"></div>
- <div class="field" style="grid-column:1/-1"><label>Калории, ккал / день</label><input id="goal-calories" type="number" min="1" value="${state.goals.calories??""}" placeholder="Пока не задано"></div>
- </div><div class="form-note">Белок и клетчатка сейчас установлены как рабочие ориентиры для тестирования. Калорийность оставлена пустой до отдельного расчёта.</div>
+ <div class="field"><label>Калории, ккал / день</label><input id="goal-calories" type="number" min="1" value="${state.goals.calories??""}" placeholder="Пока не задано"></div>
+ <div class="field"><label>Вода, мл / день</label><input id="goal-water" type="number" min="1" value="${state.goals.water??""}" placeholder="Не задана"></div>
+ </div><div class="form-note">Цель по воде можно не задавать. Записи о воде сохраняются вместе с дневником в этом браузере и попадают в резервную копию.</div>
  <div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-settings">Сохранить</button></div></div>`);
 }
-function saveSettings(){state.goals.protein=Math.max(1,num(document.getElementById("goal-protein").value));state.goals.fiber=Math.max(1,num(document.getElementById("goal-fiber").value));const c=document.getElementById("goal-calories").value;state.goals.calories=c===""?null:Math.max(1,num(c));save();closeModal();render();showToast("Цели обновлены")}
+function saveSettings(){state.goals.protein=Math.max(1,num(document.getElementById("goal-protein").value));state.goals.fiber=Math.max(1,num(document.getElementById("goal-fiber").value));const c=document.getElementById("goal-calories").value;state.goals.calories=c===""?null:Math.max(1,num(c));const w=document.getElementById("goal-water").value;state.goals.water=w===""?null:Math.max(1,num(w));save();closeModal();render();showToast("Цели обновлены")}
 function openWeightForm(){
  openModal("Добавить замер веса",`<div class="modal-stack"><div class="field"><label>Дата</label><input id="weight-date" type="date" value="${selectedDate}"></div><div class="field"><label>Вес, кг</label><input id="weight-value" type="number" min="1" step=".01" placeholder="Например, 90.50"></div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="save-weight">Сохранить</button></div></div>`);
 }
 function saveWeight(){const date=document.getElementById("weight-date").value,value=num(document.getElementById("weight-value").value);if(!date||value<=0)return showToast("Проверь дату и вес");state.weights.push({id:id("w"),date,value});state.weights.sort((a,b)=>a.date.localeCompare(b.date));save();closeModal();render();showToast("Замер сохранён")}
+function addWater(amount){const ml=Math.round(num(amount));if(ml<=0||ml>5000)return showToast("Укажи объём от 1 до 5000 мл");const now=new Date();day().water.push({id:id("water"),amount_ml:ml,time:now.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),createdAt:now.toISOString()});save();render();showToast(`Добавлено ${ml} мл воды`)}
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ration-backup.json";a.click();URL.revokeObjectURL(a.href);showToast("Резервная копия подготовлена")}
 function importData(){openModal("Импорт данных",`<div class="modal-stack"><div class="subtext">Выбери файл ration-backup.json, экспортированный на другом устройстве. Импорт заменит текущие данные на этом устройстве. Перед импортом рекомендуем скачать резервную копию.</div><div class="field"><label>Файл резервной копии</label><input id="import-file" type="file" accept="application/json"></div><div class="modal-actions"><button class="soft-btn" data-action="close-modal">Отмена</button><button class="primary-btn" data-action="import-data">Импортировать</button></div></div>`)}
-function doImport(){const f=document.getElementById("import-file").files[0];if(!f)return showToast("Выбери файл");const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.products||!data.days)throw new Error();state={...structuredClone(defaultState),...data};save();closeModal();render();showToast("Данные импортированы")}catch(e){showToast("Не удалось прочитать файл")}};reader.readAsText(f)}
+function doImport(){const f=document.getElementById("import-file").files[0];if(!f)return showToast("Выбери файл");const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.products||!data.days)throw new Error();state={...structuredClone(defaultState),...data,goals:{...defaultState.goals,...(data.goals||{})}};Object.values(state.days).forEach(d=>{if(!Array.isArray(d.water))d.water=[]});save();closeModal();render();showToast("Данные импортированы")}catch(e){showToast("Не удалось прочитать файл")}};reader.readAsText(f)}
 function getWeekShopping(){const totals={};weekDates(selectedDate).forEach(d=>(state.days[d]?.plan||[]).forEach(e=>(e.components||[]).forEach(c=>totals[c.productId]=(totals[c.productId]||0)+c.grams)));return totals}
 function handleAction(action,el){
  const idv=el.dataset.id;
@@ -710,6 +744,9 @@ function handleAction(action,el){
   break;
  }
  case "delete-entry":day()[mode]=day()[mode].filter(x=>x.id!==idv);save();render();break;
+ case "add-water":addWater(el.dataset.ml);break;
+ case "add-water-custom":addWater(document.getElementById("water-custom-amount")?.value);break;
+ case "delete-water":day().water=day().water.filter(x=>x.id!==idv);save();render();break;
  case "settings":openSettings();break;
  case "save-settings":saveSettings();break;
  case "add-weight":openWeightForm();break;
