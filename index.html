@@ -694,7 +694,20 @@ function handleAction(action,el){
  case "edit-recipe":createRecipeForm(state.recipes.find(r=>r.id===idv));break;
  case "delete-recipe":if(confirm("Удалить рецепт?")){state.recipes=state.recipes.filter(r=>r.id!==idv);save();render()}break;
  case "add-recipe-to-day":{const r=state.recipes.find(x=>x.id===idv);if(r){mode="plan";addEntryModal("recipe","Ужин");setTimeout(()=>{const s=document.getElementById("entry-recipe");if(s){s.value=r.id;updateEntryPreview()}},0)}break}
- case "to-fact":{const e=day().plan.find(x=>x.id===idv);if(e&&!day().fact.some(x=>x.sourceId===e.id)){day().fact.push({...e,id:id("e"),sourceId:e.id})}save();render();break}
+ case "to-fact":{
+  const currentDay=day();
+  const planIndex=currentDay.plan.findIndex(x=>x.id===idv);
+  if(planIndex===-1){showToast("Не нашла эту запись в плане");break;}
+  const [plannedEntry]=currentDay.plan.splice(planIndex,1);
+  const alreadyInFact=currentDay.fact.some(x=>x.sourceId===plannedEntry.id||x.id===plannedEntry.id);
+  if(!alreadyInFact){
+   currentDay.fact.push({...plannedEntry,id:id("e"),sourceId:plannedEntry.id});
+  }
+  save();
+  render();
+  showToast(alreadyInFact?"Уже отмечено в факте":"Перенесено в съеденное");
+  break;
+ }
  case "delete-entry":day()[mode]=day()[mode].filter(x=>x.id!==idv);save();render();break;
  case "settings":openSettings();break;
  case "save-settings":saveSettings();break;
