@@ -88,28 +88,42 @@ h3{font-size:15px;margin:0;font-weight:700}
 .entry-kcal{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
 .entry-kcal small{display:block;color:var(--muted);font-size:10px;font-weight:500}
 .entry-actions{display:flex;gap:5px;margin-left:4px}
-.water-total{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
-.water-total strong{font-size:21px;letter-spacing:-.5px}
-.water-total span{font-size:11px;color:var(--muted);margin-top:3px}
-.water-hero{display:grid;grid-template-columns:156px 1fr;gap:16px;align-items:center;margin-top:10px;margin-bottom:14px;padding:16px;border-radius:20px;background:linear-gradient(180deg,#f8fbff 0%,#eef6ff 100%);border:1px solid #e3edf9}
-.water-graphic{position:relative;width:156px;height:132px;border-radius:24px;background:linear-gradient(180deg,#ffffff 0%,#f3f8ff 100%);box-shadow:inset 0 0 0 1px rgba(145,177,213,.24)}
-.water-ring{position:absolute;left:14px;top:14px;width:96px;height:96px;border-radius:50%;background:conic-gradient(#7ec6ff var(--ring,0%), #dfeaf6 0);display:grid;place-items:center;box-shadow:0 10px 24px rgba(126,198,255,.16)}
-.water-ring::before{content:"";width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#ffffff 0%,#f7fbff 100%);box-shadow:inset 0 0 0 1px rgba(145,177,213,.18)}
-.water-ring-core{position:absolute;left:14px;top:14px;width:96px;height:96px;display:grid;place-items:center;z-index:1;font-size:26px}
-.water-badge{position:absolute;right:14px;top:16px;width:36px;height:36px;border-radius:14px;background:rgba(126,198,255,.18);display:grid;place-items:center;color:#3590d8;font-size:18px}
-.water-small{position:absolute;right:14px;bottom:14px;left:100px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(29,69,106,.07)}
-.water-small strong{display:block;font-size:16px;letter-spacing:-.3px}
-.water-small span{font-size:11px;color:#6f8091}
-.water-summary{display:flex;flex-direction:column;gap:8px}
-.water-status{display:flex;align-items:center;gap:8px;font-size:13px;color:#5c7083}
-.water-status-dot{width:8px;height:8px;border-radius:99px;background:#7ec6ff;box-shadow:0 0 0 6px rgba(126,198,255,.15)}
-.water-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
-.water-quick .mini-btn{padding:9px 12px;background:#edf6e2;color:#547d35}
-.water-custom-row{display:flex;gap:8px;align-items:center;margin-top:10px}
-.water-custom-row input{width:150px;max-width:55%;border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:#fff;outline:none}
-.water-log{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
-.water-log-item{display:flex;align-items:center;gap:7px;background:#f3f5f2;border-radius:10px;padding:6px 8px;font-size:12px;color:#566052}
-.water-log-item button{border:0;background:transparent;color:#879087;font-size:14px;padding:0 2px}
+/* Hydration — compact liquid-glass card */
+.water-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.water-hero{display:flex;align-items:center;gap:22px;min-width:0}
+.water-glass{width:126px;height:126px;flex:none;position:relative;isolation:isolate;border-radius:38%;overflow:hidden;transform:translateZ(0);background:linear-gradient(145deg,#fff 4%,#f3f8fc 42%,#e7f0f8 100%);box-shadow:inset 0 0 0 1px #dce7ee,inset 0 0 14px #fff,0 8px 19px -11px #7e9db8}
+.water-glass-inner{position:absolute;inset:5px;border-radius:36%;overflow:hidden;background:linear-gradient(155deg,#f4f9fc,#e5edf5);box-shadow:inset 0 1px 5px rgba(51,91,125,.07)}
+.water-liquid{position:absolute;inset:0;transform:translateY(calc(100% - var(--level)));background:linear-gradient(150deg,#bfe7ff 0%,#78bdf7 38%,#64a9ef 100%);border-radius:50% 40% 0 0 / 8% 9% 0 0;overflow:hidden}
+.water-liquid:before{content:"";position:absolute;top:0;left:-16%;width:132%;height:19px;transform:rotate(-5deg);border-radius:50%;background:linear-gradient(180deg,rgba(230,249,255,.9),rgba(204,236,255,.08));opacity:.78}
+.water-liquid:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 22% 22%,rgba(255,255,255,.38),transparent 55%);pointer-events:none}
+.water-glass:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 3px 3px 5px rgba(255,255,255,.95),inset -3px -4px 8px rgba(92,130,158,.16);background:linear-gradient(118deg,rgba(255,255,255,.12) 8%,rgba(255,255,255,.63) 25%,rgba(255,255,255,0) 46%);border:1px solid rgba(255,255,255,.85)}
+.water-glass:before{content:"";position:absolute;z-index:2;top:8%;left:15%;width:40%;height:8%;border-radius:100%;background:rgba(255,255,255,.85);transform:rotate(-26deg);filter:blur(2px);pointer-events:none}
+.water-summary{min-width:0;display:flex;flex-direction:column;gap:3px}
+.water-summary h2{font-size:16px;font-weight:680;margin-bottom:5px}
+.water-total{font-size:34px;font-weight:750;line-height:1.08;letter-spacing:-1.35px;color:#202b36;font-variant-numeric:tabular-nums}
+.water-total small{font-size:15px;letter-spacing:0;font-weight:600;color:#778795}
+.water-goal{color:#7d8995;font-size:12px}
+.water-status{font-size:12px;color:#6a879e;margin-top:5px}
+.water-goal-btn{align-self:flex-start;color:#437fae;background:none;border:0;padding:0;text-align:left;font-size:12px;font-weight:600;margin-top:4px}
+.water-controls{min-width:0}
+.water-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.water-quick .mini-btn{padding:12px 4px;background:#edf5fb;color:#366b91;border-radius:12px;white-space:nowrap;font-size:12px;min-height:42px}
+.water-quick .mini-btn:hover{background:#e2effa}
+.water-quick .mini-btn:active{transform:scale(.96)}
+.water-custom-row{display:flex;gap:8px;align-items:stretch;margin-top:9px}
+.water-custom-row input{width:0;min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff;outline:none;font-size:14px}
+.water-custom-row input:focus{border-color:#8bbde7;box-shadow:0 0 0 3px #e8f3fd}
+.water-custom-row .soft-btn{padding:9px 12px;font-size:12px;flex-shrink:0}
+.water-log{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
+.water-log-item{display:flex;align-items:center;gap:6px;background:#f5f7f9;border-radius:10px;padding:6px 8px;font-size:12px;color:#65717d}
+.water-log-item button{border:0;background:transparent;color:#77838f;font-size:16px;padding:0 5px}
+@media(max-width:600px){
+ .water-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+ .water-hero{gap:18px}
+ .water-glass{width:108px;height:108px}
+ .water-total{font-size:30px}
+ .water-quick .mini-btn{font-size:12px;padding:10px 3px}
+}
 .mini-btn{border:0;background:#f2f4f5;border-radius:9px;padding:6px 8px;color:#626b75;font-size:11px;font-weight:650}
 .mini-btn.green{background:#edf6e2;color:#547d35}
 .empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:13px}
@@ -140,7 +154,6 @@ h3{font-size:15px;margin:0;font-weight:700}
  .product-row{align-items:flex-start;gap:10px}
  .product-photo{width:58px;height:58px}
  .entry-photo{width:54px;height:54px}
- .water-custom-row input{flex:1;max-width:none}
  .product-side{align-items:flex-end}
  .product-side .pill{font-size:10px;padding:4px 7px}
 }
@@ -192,7 +205,7 @@ h3{font-size:15px;margin:0;font-weight:700}
  .today-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.today-actions .soft-btn,.today-actions .primary-btn{justify-content:center;padding:12px 10px;font-size:13px}.today-actions button:last-child{grid-column:1/-1}
  .meals{gap:10px}.meal-card{padding:15px}.meal-title{align-items:flex-start;gap:8px}.meal-total{font-size:11px}
  .entry{display:grid;grid-template-columns:54px minmax(0,1fr) auto auto;align-items:center;gap:10px}.entry-main{min-width:0}.entry-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}.entry-meta{font-size:12px}.entry-kcal{font-size:12px;min-width:42px}.entry-actions{flex-direction:column;margin-left:0}
- .water-hero{grid-template-columns:1fr;gap:12px}.water-graphic{width:100%;height:118px}.water-ring,.water-ring-core{width:82px;height:82px}.water-ring{left:12px;top:18px}.water-ring::before{width:62px;height:62px}.water-small{left:auto;right:12px;bottom:12px;min-width:112px}.water-custom-row{flex-direction:column;align-items:stretch}.water-custom-row input{width:100%;max-width:none}
+
  .form-grid{grid-template-columns:1fr 1fr}.recipe-ingredient{grid-template-columns:minmax(0,1fr) 85px 32px}
  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));justify-content:space-around}
  .mobile-nav button{border:0;background:transparent;color:#818993;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px}
@@ -410,7 +423,17 @@ function progress(value,goal){return goal>0?Math.min(100,Math.max(0,value/goal*1
 function render(){
  document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
  const root=document.getElementById("main");
- if(page==="today")root.innerHTML=renderToday();
+ if(page==="today"){
+  const prev=root.querySelector(".water-glass");
+  const oldLevel=prev?.dataset.date===selectedDate?Number(prev.dataset.level):null;
+  root.innerHTML=renderToday();
+  const next=root.querySelector(".water-glass");
+  const level=Number(next?.dataset.level);
+  if(oldLevel!==null&&Number.isFinite(level)&&level!==oldLevel&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+   const liquid=next.querySelector(".water-liquid");
+   if(liquid.animate)liquid.animate([{transform:`translateY(${100-oldLevel}%)`},{transform:`translateY(${100-level}%)`}],{duration:650,easing:"cubic-bezier(.22,.8,.25,1)"});
+  }
+ }
  if(page==="products")root.innerHTML=renderProducts();
  if(page==="recipes")root.innerHTML=renderRecipes();
  if(page==="shopping")root.innerHTML=renderShopping();
@@ -463,22 +486,23 @@ function renderToday(){
   }).join("")}</div>
  </section>
  <section class="card panel water-card">
-  <div class="section-row" style="margin-bottom:8px"><div><h2>Вода</h2><div class="subtext" style="margin-top:3px">Выпито за ${niceDate(selectedDate)}</div></div><div class="water-total"><strong>${fmt(waterTotal,0)} мл</strong>${waterGoal?`<span>из ${fmt(waterGoal,0)} мл</span>`:""}</div></div>
-  <div class="water-hero">
-   <div class="water-graphic" style="--ring:${Math.min(100,waterPct)}%">
-    <div class="water-ring"></div>
-    <div class="water-ring-core">💧</div>
-    <div class="water-badge">≈</div>
-    <div class="water-small"><strong>${waterGoal?`${Math.round(waterPct)}%`:'—'}</strong><span>${waterGoal?`прогресс к цели`:'цель не задана'}</span></div>
+  <div class="water-layout">
+   <div class="water-hero">
+    <div class="water-glass" data-date="${selectedDate}" data-level="${waterPct}" style="--level:${waterPct}%" aria-hidden="true">
+     <div class="water-glass-inner"><div class="water-liquid"></div></div>
+    </div>
+    <div class="water-summary">
+     <h2>Вода</h2>
+     <div class="water-total">${fmt(waterTotal,0)} <small>мл</small></div>
+     ${waterGoal?`<div class="water-goal">из ${fmt(waterGoal,0)} мл · ${Math.round(waterPct)}%</div><div class="water-status">${waterTotal>=waterGoal?"Цель достигнута":`Осталось ${fmt(Math.max(0,waterGoal-waterTotal),0)} мл`}</div>`:`<button class="water-goal-btn" data-action="settings">Указать цель</button>`}
+    </div>
    </div>
-   <div class="water-summary">
-    ${waterGoal?`<div class="progress"><span style="width:${waterPct}%"></span></div><div class="subtext">${waterTotal>=waterGoal?"Дневная цель достигнута":`Осталось ${fmt(Math.max(0,waterGoal-waterTotal),0)} мл`}</div>`:`<div class="subtext">Цель не задана — при желании её можно указать в настройках.</div>`}
-    <div class="water-status"><span class="water-status-dot"></span><span>${waterEntries.length?`Стаканов / записей сегодня: ${waterEntries.length}`:'Сегодня ещё нет записей по воде'}</span></div>
+   <div class="water-controls">
+    <div class="water-quick"><button class="mini-btn" data-action="add-water" data-ml="150">+150 мл</button><button class="mini-btn" data-action="add-water" data-ml="250">+250 мл</button><button class="mini-btn" data-action="add-water" data-ml="350">+350 мл</button><button class="mini-btn" data-action="add-water" data-ml="500">+500 мл</button></div>
+    <div class="water-custom-row"><input id="water-custom-amount" type="number" inputmode="numeric" min="1" max="5000" aria-label="Другой объём воды в миллилитрах" placeholder="Другой объём, мл"><button class="soft-btn" data-action="add-water-custom">Добавить</button></div>
    </div>
   </div>
-  <div class="water-quick"><button class="mini-btn" data-action="add-water" data-ml="150">+150 мл</button><button class="mini-btn" data-action="add-water" data-ml="250">+250 мл</button><button class="mini-btn" data-action="add-water" data-ml="350">+350 мл</button><button class="mini-btn" data-action="add-water" data-ml="500">+500 мл</button></div>
-  <div class="water-custom-row"><input id="water-custom-amount" type="number" min="1" max="5000" placeholder="Другой объём, мл"><button class="soft-btn" data-action="add-water-custom">Добавить</button></div>
-  ${waterEntries.length?`<div class="water-log">${waterEntries.slice().sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))).map(item=>`<div class="water-log-item"><span>${fmt(item.amount_ml,0)} мл · ${esc(item.time||"")}</span><button data-action="delete-water" data-id="${esc(item.id)}" title="Удалить запись">×</button></div>`).join("")}</div>`:`<div class="empty" style="padding-bottom:0">Пока нет записей. Добавь первый стакан воды.</div>`}
+  ${waterEntries.length?`<div class="water-log">${waterEntries.slice().sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))).map(item=>`<div class="water-log-item"><span>${fmt(item.amount_ml,0)} мл · ${esc(item.time||"")}</span><button data-action="delete-water" data-id="${esc(item.id)}" aria-label="Удалить запись воды" title="Удалить запись">×</button></div>`).join("")}</div>`:""}
  </section>
  <section class="card panel">
   <div class="section-row" style="margin-bottom:12px"><div><h2>Итого за день</h2><div class="subtext" style="margin-top:3px">${mode==="plan"?"По плану":"По факту"}</div></div><strong style="font-size:21px">${fmt(tot.kcal,0)} ккал</strong></div>
